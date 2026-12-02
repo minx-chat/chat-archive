@@ -11,7 +11,7 @@ You can paste a conversation you copied yourself or open the TXT file produced b
 
 ## Continue the chat on Minx
 
-When account import is available, get **100 free credits** after your first successful chat import, once per Minx account. Choose **Continue on Minx**, review the messages and photos you want to bring and save the Minx transfer. Minx shows any import fee before you choose to send your selection.
+When account import is available, get **100 free credits** after your first successful chat import, once per Minx account. Choose **Import to Minx**, review the messages and photos you want to bring and save the Minx transfer. Minx shows any import fee before you choose **Import and check** to send your selection.
 
 ## Open a third-party exporter TXT
 

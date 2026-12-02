@@ -13,7 +13,7 @@ The extension saves messages currently loaded in that Candy.ai conversation. It 
 
 ## Continue the chat on Minx
 
-When account import is available, get **100 free credits** after your first successful chat import, once per Minx account. From your conversation in Chat Archive, choose **Continue on Minx**, review the selection and save the Minx transfer. Open that file on Minx, check any applicable fee and confirm when you’re ready to send the selection.
+When account import is available, get **100 free credits** after your first successful chat import, once per Minx account. From your conversation in Chat Archive, choose **Import to Minx**, review the selection and save the Minx transfer. Open that file on Minx, review any applicable fee and choose **Import and check** when you’re ready to send the selection.
 
 ## Paste messages instead
 

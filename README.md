@@ -15,7 +15,7 @@ Open a character chat export, put missing photos back into the conversation, and
 1. Choose **Open chat export** if you have one of the files listed below. If you copied text from Candy.ai or OurDream, choose the service by name, paste the conversation or open a plain text file, then check who said each message. You can also enter messages manually. [Try a fictional SillyTavern chat](tests/fixtures/upstream/sillytavern-1.19.1-solo.jsonl)
 2. Click a missing-photo slot to attach a saved picture. If the export left no marker, use the message menu to add a photo after that message. You can replace pictures and leave gaps.
 3. Save a **portable archive** and reopen it to check the result. The ZIP includes original inputs, your repaired timeline and pictures. It is unencrypted. Keep it somewhere private.
-4. Choose **Continue on Minx** to review the messages, photos and continuity note you want to bring. Save the separate Minx transfer, then open it on Minx when account import is available. Minx shows any import fee before you confirm. Your selection stays on your device until you confirm and send it to Minx.
+4. When Minx imports are available, choose **Import to Minx** to review the messages, photos and continuity note you want to bring. Save the separate Minx transfer, then open it on Minx when account import is available. Minx shows any import fee before you choose **Import and check**. Your selection stays on your device until that step.
 
 ![A fictional conversation with a restored photo and its alternative reply](docs/repaired-conversation.png)
 

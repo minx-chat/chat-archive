@@ -29,7 +29,7 @@ Check the first and last messages against the chat. If an older message is missi
 
 Locked or unreadable photos can appear as gaps. If you have a local copy, choose **Add photo** in the gap. To keep that repair, choose **Save archive**, then **Prepare download** and **Download archive**.
 
-Choose **Continue on Minx** when you want to pick up a one-to-one chat there. When account import is available, your first successful import earns **100 free credits**, once per Minx account. [Candy.ai import steps](candy-ai.md#continue-the-chat-on-minx)
+When account import is available, choose **Import to Minx** to pick up a one-to-one chat there. Your first successful import earns **100 free credits**, once per Minx account. [Candy.ai import steps](candy-ai.md#continue-the-chat-on-minx)
 
 The extension prepares the file on your computer and contacts the photo host to read accessible images. The downloaded ZIP is unencrypted, so anyone you share it with can read the conversation and see the photos inside. For an existing text export or a chat you copied by hand, see the [Candy.ai guide](candy-ai.md).
 
