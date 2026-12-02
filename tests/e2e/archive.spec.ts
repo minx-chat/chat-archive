@@ -206,6 +206,68 @@ test('repairing photos keeps a local Minx draft and leaves new content unselecte
   expect(requests).toEqual([])
 })
 
+test('repairs lead to the next missing photo only on request and wrap between pages', async ({ page, context }) => {
+  const requests = await startOffline(page, context)
+  const transcript = page.getByRole('region', { name: 'Transcript' })
+  const turns = Array.from({ length: 104 }, (_, index) => ({
+    name: index % 2 === 0 ? 'Robin' : 'Fern',
+    is_user: index % 2 === 0,
+    mes: 'A fictional note about garden flowers.',
+    ...([6, 95, 102].includes(index) ? { extra: { image: `garden/sketch-${index + 1}.png` } } : {}),
+  }))
+  const jsonl = [{ character_name: 'Fern', user_name: 'Robin', chat_metadata: {} }, ...turns]
+    .map(row => JSON.stringify(row)).join('\n')
+  await choose(page, page.getByRole('button', { name: 'Open chat export', exact: true }), {
+    name: 'garden-photo-repair.jsonl', mimeType: 'application/json', buffer: Buffer.from(jsonl),
+  })
+
+  const firstRepair = transcript.getByRole('article', { name: 'Message 96 from Fern', exact: true })
+  const secondRepair = transcript.getByRole('article', { name: 'Message 103 from Robin', exact: true })
+  const lastRepair = transcript.getByRole('article', { name: 'Message 7 from Robin', exact: true })
+  const add = (message: Locator) => message.getByRole('button', { name: 'Add photo', exact: true })
+  const replace = (message: Locator) => message.getByRole('button', { name: 'Replace', exact: true })
+  const advance = (message: Locator) => message.getByRole('button', { name: 'Next missing photo', exact: true })
+
+  const tallPhoto = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 480
+    canvas.height = 960
+    const drawing = canvas.getContext('2d')!
+    drawing.fillStyle = '#526b48'
+    drawing.fillRect(0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await add(firstRepair).evaluate(button => {
+    button.scrollIntoView({ block: 'center' })
+    window.scrollBy(0, button.getBoundingClientRect().bottom - window.innerHeight + 40)
+  })
+  await choose(page, add(firstRepair), { ...image, name: 'portrait.png', buffer: Buffer.from(tallPhoto, 'base64') })
+  await expect(firstRepair.getByRole('img')).toHaveJSProperty('naturalHeight', 960)
+  await expect(replace(firstRepair)).toBeFocused()
+  await expect(advance(firstRepair)).toBeInViewport({ ratio: 1 })
+  await expect(secondRepair).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(advance(firstRepair)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(add(secondRepair)).toBeFocused()
+  await expect(add(secondRepair)).toBeInViewport()
+  await expect(transcript.getByText('Page 2 of 2', { exact: true })).toBeVisible()
+
+  await choose(page, add(secondRepair), image)
+  await expect(replace(secondRepair)).toBeFocused()
+  await advance(secondRepair).click()
+  await expect(add(lastRepair)).toBeFocused()
+  await expect(add(lastRepair)).toBeInViewport()
+  await expect(transcript.getByText('Page 1 of 2', { exact: true })).toBeVisible()
+
+  await choose(page, add(lastRepair), image)
+  await expect(replace(lastRepair)).toBeFocused()
+  await expect(lastRepair.getByRole('status')).toHaveText('Photo restored. No missing photos left in the displayed replies.')
+  await expect(transcript.getByRole('button', { name: 'Next missing photo', exact: true })).toHaveCount(0)
+  await expect(transcript.getByText('104 messages · 0 missing photos', { exact: true })).toBeVisible()
+  expect(requests).toEqual([])
+})
+
 test('long mobile transfers keep review and the next step within reach', async ({ page, context }, info) => {
   test.skip(info.project.name !== 'mobile' || !minxImportLive, 'The phone layout and live Minx handoff are under test')
   const destination = 'https://minx.chat/import?transfer=1'

@@ -149,7 +149,7 @@
 .ca-slot-info strong,
 .ca-slot-info span { display: block; }
 .ca-slot-info strong { font-size: 0.86rem; margin-bottom: 0.16rem; }
-.ca-slot-controls { display: flex; flex-wrap: wrap; gap: 0.28rem; align-items: center; }
+.ca-slot-controls { display: flex; flex-wrap: wrap; gap: 0.28rem; align-items: center; scroll-margin-block: 0.5rem; }
 .ca-slot-controls .secondary { border-color: transparent; background: transparent; color: var(--ca-muted, #c6afbf); }
 .ca-timeline-thumb {
   flex: 1 0 100%;
@@ -175,6 +175,7 @@
 }
 .ca-timeline .ca-add-after span { color: var(--ca-pink, #ffb4d2); }
 .ca-timeline-feedback { color: var(--ca-muted, #c6afbf); margin: 0.3rem 0; font-size: 0.87rem; }
+.ca-photo-slot .ca-slot-feedback { flex-basis: 100%; margin: 0; }
 .ca-timeline-feedback.is-error { color: #ffbbbc; }
 .ca-timeline-pagination { margin: 1.25rem 0 0; }
 

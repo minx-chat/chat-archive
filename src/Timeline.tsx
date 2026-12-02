@@ -9,6 +9,7 @@ import './timeline.css'
 const pageSize = 100
 type EditTarget = { turnId: string; refId?: string; placementId?: string; variant?: number }
 type Gap = { turnIndex: number; photoIndex: number; turnId: string; refId: string }
+type TimelineFeedback = { turnId: string; message: string; error?: boolean; repair?: Gap }
 
 function isDisplayed(ref: PhotoRef, turn: Turn) {
   return ref.variant === turn.variant && ref.selected !== false
@@ -64,6 +65,7 @@ type SlotProps = {
   target: EditTarget
   refLabel?: string
   placement?: Placement
+  repair?: { message: string; onNext?: () => void }
   alt: string
   disabled: boolean
   onPick: (target: EditTarget) => void
@@ -71,7 +73,7 @@ type SlotProps = {
   onRemove: (target: EditTarget) => void
 }
 
-function PhotoSlot({ triggerId, target, refLabel, placement, alt, disabled, onPick, onDrop, onRemove }: SlotProps) {
+function PhotoSlot({ triggerId, target, refLabel, placement, repair, alt, disabled, onPick, onDrop, onRemove }: SlotProps) {
   const [dragging, setDragging] = useState(false)
   return <div className={`ca-photo-slot${placement ? ' is-filled' : ''}${dragging ? ' is-dragging' : ''}`}
     onDragOver={event => {
@@ -84,15 +86,18 @@ function PhotoSlot({ triggerId, target, refLabel, placement, alt, disabled, onPi
       if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragging(false)
     }}
     onDrop={event => { setDragging(false); onDrop(target, event) }}>
-    {placement ? <div className="ca-timeline-thumb"><LocalThumbnail file={placement.file} alt={alt} /></div> : <span className="ca-slot-icon"><PhotoIcon /></span>}
+    {!placement && <span className="ca-slot-icon"><PhotoIcon /></span>}
     <div className="ca-slot-info">
       <strong>{placement ? (target.refId ? 'Restored photo' : 'Added photo') : 'Missing photo'}</strong>
       <span>{placement?.file.name || refLabel || 'Referenced by the export'}</span>
     </div>
     <div className="ca-slot-controls">
       <button className="ca-timeline-action" id={triggerId} disabled={disabled} type="button" onClick={() => onPick(target)}>{placement ? 'Replace' : 'Add photo'}</button>
+      {repair?.onNext && <button className="ca-timeline-action" disabled={disabled} type="button" onClick={repair.onNext}>Next missing photo <span aria-hidden="true">↓</span></button>}
       {placement && <button className="ca-timeline-action secondary" disabled={disabled} type="button" onClick={() => onRemove(target)}>Remove</button>}
     </div>
+    {repair && <p className="ca-timeline-feedback ca-slot-feedback" role="status">{repair.message}</p>}
+    {placement && <div className="ca-timeline-thumb"><LocalThumbnail file={placement.file} alt={alt} /></div>}
   </div>
 }
 
@@ -128,9 +133,9 @@ export default function Timeline({ session, onChange }: { session: Session; onCh
   const active = useRef(true)
   const busy = useRef(false)
   const [working, setWorking] = useState(false)
-  const [feedback, setFeedback] = useState<{ turnId: string; message: string; error?: boolean }>()
+  const [feedback, setFeedback] = useState<TimelineFeedback>()
   const [page, setPage] = useState(0)
-  const [focusId, setFocusId] = useState<{ id: string; scroll?: boolean }>()
+  const [focusId, setFocusId] = useState<{ id: string; scroll?: 'center' | 'nearest' }>()
   const lastGap = useRef<Gap | null>(null)
   const latest = useRef(session)
   const gaps = useMemo(() => missingSlots(session), [session])
@@ -165,8 +170,10 @@ export default function Timeline({ session, onChange }: { session: Session; onCh
   useLayoutEffect(() => {
     if (!focusId) return
     const node = document.getElementById(focusId.id)
-    node?.focus({ preventScroll: true })
-    if (focusId.scroll) node?.scrollIntoView({ block: 'center' })
+    if (!node) return
+    node.focus({ preventScroll: true })
+    if (focusId.scroll === 'nearest') node.closest('.ca-slot-controls')?.scrollIntoView({ block: 'nearest' })
+    else if (focusId.scroll === 'center') node.scrollIntoView({ block: 'center' })
   }, [focusId])
 
   function triggerId(target: EditTarget) {
@@ -191,23 +198,31 @@ export default function Timeline({ session, onChange }: { session: Session; onCh
       if (!active.current) return
       const current = latest.current
       if (current.originals[0] !== original) return
-      const turn = current.chat.turns.find(item => item.id === target.turnId)
+      const turnIndex = current.chat.turns.findIndex(item => item.id === target.turnId)
+      const turn = current.chat.turns[turnIndex]
       if (!turn || turn.variant !== target.variant) return
       const existing = current.placements.find(photo => photo.turnId === turn.id &&
         (target.refId ? photo.refId === target.refId : photo.id === target.placementId))
       const otherOrdinals = current.placements.filter(photo => photo.turnId === turn.id && photo.variant === target.variant && !photo.refId)
       const ordinal = otherOrdinals.reduce((next, photo) => Math.max(next, photo.ordinal + 1), 0)
+      const photoIndex = target.refId ? turn.photos.findIndex(ref => ref.id === target.refId) : ordinal
       const photoFile = file.type === inspected.mime ? file : new File([file], file.name, { type: inspected.mime, lastModified: file.lastModified })
       const newPlacement: Placement = existing ? { ...existing, file: photoFile } : {
         id: `photo-${Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join('')}`,
-        turnId: turn.id, refId: target.refId, variant: target.variant,
-        ordinal: target.refId ? turn.photos.findIndex(ref => ref.id === target.refId) : ordinal, file: photoFile,
+        turnId: turn.id, refId: target.refId, variant: target.variant, ordinal: photoIndex, file: photoFile,
       }
       onChange({
         ...current, placements: existing ? current.placements.map(photo => photo.id === existing.id ? newPlacement : photo) : [...current.placements, newPlacement],
       })
-      setFeedback({ turnId: turn.id, message: existing ? 'Photo replaced.' : 'Photo added.' })
-      setFocusId({ id: triggerId({ ...target, placementId: newPlacement.id }) })
+      const restoredRefId = existing ? undefined : target.refId
+      if (restoredRefId) {
+        const repair = { turnIndex, photoIndex, turnId: turn.id, refId: restoredRefId }
+        lastGap.current = repair
+        setFeedback({ turnId: turn.id, message: 'Photo restored.', repair })
+      } else {
+        setFeedback({ turnId: turn.id, message: existing ? 'Photo replaced.' : 'Photo added.' })
+      }
+      setFocusId({ id: triggerId({ ...target, placementId: newPlacement.id }), scroll: restoredRefId ? 'nearest' : undefined })
     } catch (error) {
       if (!active.current) return
       setFeedback({ turnId: target.turnId, error: true, message: error instanceof Error ? error.message : 'This photo could not be opened. Choose a JPEG, PNG or WebP image.' })
@@ -241,21 +256,21 @@ export default function Timeline({ session, onChange }: { session: Session; onCh
     setFeedback(undefined)
   }
 
-  function nextGap() {
-    const last = lastGap.current
+  function nextGap(last = lastGap.current) {
     const gap = gaps.find(slot => last
       ? slot.turnIndex > last.turnIndex || (slot.turnIndex === last.turnIndex && slot.photoIndex > last.photoIndex)
       : slot.turnIndex >= startIndex) ?? gaps[0]
     if (!gap) return
     lastGap.current = gap
+    setFeedback(undefined)
     setPage(Math.floor(gap.turnIndex / pageSize))
-    setFocusId({ id: triggerId({ turnId: gap.turnId, refId: gap.refId }), scroll: true })
+    setFocusId({ id: triggerId({ turnId: gap.turnId, refId: gap.refId }), scroll: 'center' })
   }
 
   function changePage(value: number) {
     lastGap.current = null
     setPage(value)
-    setFocusId({ id: headingId, scroll: true })
+    setFocusId({ id: headingId, scroll: 'center' })
   }
 
   return <section className="ca-timeline" aria-labelledby={headingId}>
@@ -265,7 +280,7 @@ export default function Timeline({ session, onChange }: { session: Session; onCh
         <p aria-live="polite" aria-atomic="true">{session.chat.turns.length.toLocaleString()} {session.chat.turns.length === 1 ? 'message' : 'messages'}
           <span aria-hidden="true"> · </span>{gaps.length.toLocaleString()} missing {gaps.length === 1 ? 'photo' : 'photos'}</p>
       </div>
-      {gaps.length > 0 && <button type="button" className="ca-timeline-action" onClick={nextGap}>Next gap <span aria-hidden="true">↓</span></button>}
+      {gaps.length > 0 && <button type="button" className="ca-timeline-action" disabled={working} onClick={() => nextGap()}>Next missing photo <span aria-hidden="true">↓</span></button>}
     </div>
     {session.chat.warnings.length > 0 && <details className="ca-source-notes">
       <summary>Source notes ({session.chat.warnings.length})</summary>
@@ -295,8 +310,14 @@ export default function Timeline({ session, onChange }: { session: Session; onCh
         const alternatePhotos = turn.photos.filter(ref => ref.variant === turn.variant && ref.selected === false)
         const firstLetter = Array.from(author.trim())[0] || '·'
         function slot(target: EditTarget, placement: Placement | undefined, alt: string, refLabel?: string) {
+          const repair = placement && feedback?.repair?.turnId === turn.id && feedback.repair.refId === target.refId
+            ? {
+                message: gaps.length ? feedback.message : `${feedback.message} No missing photos left in the displayed replies.`,
+                onNext: gaps.length ? () => nextGap(feedback.repair) : undefined,
+              }
+            : undefined
           return <PhotoSlot key={triggerId(target)} triggerId={triggerId(target)} target={target} placement={placement}
-            alt={alt} refLabel={refLabel} disabled={working} onPick={pick} onDrop={drop} onRemove={remove} />
+            alt={alt} refLabel={refLabel} repair={repair} disabled={working} onPick={pick} onDrop={drop} onRemove={remove} />
         }
         return <li key={turn.id} className={`ca-message ca-role-${turn.role}`}>
           <article aria-label={`Message ${messageNumber} from ${author}`}>
@@ -336,7 +357,7 @@ export default function Timeline({ session, onChange }: { session: Session; onCh
               <button id={triggerId(turnTarget)} type="button" className="ca-add-after" disabled={working} onClick={() => pick(turnTarget)}>
                 <span aria-hidden="true">＋</span> Add photo here
               </button>
-              {feedback?.turnId === turn.id && <p className={`ca-timeline-feedback${feedback.error ? ' is-error' : ''}`}
+              {feedback?.turnId === turn.id && !feedback.repair && <p className={`ca-timeline-feedback${feedback.error ? ' is-error' : ''}`}
                 role={feedback.error ? 'alert' : 'status'}>{feedback.message}</p>}
             </div>
           </article>
