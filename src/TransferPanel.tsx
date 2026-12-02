@@ -8,10 +8,21 @@ type TransferHandler = (transfer: ReviewedTransfer) => void | Promise<void>
 type Turn = Session['chat']['turns'][number]
 type Placement = Session['placements'][number]
 
+export interface TransferDraft {
+  name: string
+  age: string
+  persona: string
+  title: string
+  recap: string
+  turns: ReadonlyMap<string, Turn['variant']>
+  photos: ReadonlyMap<string, Placement['file']>
+}
+
 interface PanelProps {
   session: Session
   card?: { name: string; persona: string } | null
-  onBack: () => void
+  draft?: TransferDraft
+  onBack: (draft: TransferDraft) => void
   onTransfer?: TransferHandler
 }
 
@@ -139,20 +150,19 @@ function RangePicker({ turns, add }: { turns: Turn[]; add: (ids: string[]) => vo
   </details>
 }
 
-export default function TransferPanel({ session, card, onBack, onTransfer }: PanelProps) {
+export default function TransferPanel({ session, card, draft, onBack, onTransfer }: PanelProps) {
   const { chat } = session
-  const [name, setName] = useState(card?.name ?? chat.turns.find((turn) => turn.role === 'assistant')?.name ?? '')
-  const [age, setAge] = useState('')
-  const [persona, setPersona] = useState(card?.persona ?? '')
+  const [name, setName] = useState(draft?.name ?? card?.name ?? chat.turns.find((turn) => turn.role === 'assistant')?.name ?? '')
+  const [age, setAge] = useState(draft?.age ?? '')
+  const [persona, setPersona] = useState(draft?.persona ?? card?.persona ?? '')
   const [title, setTitle] = useState(() => {
+    if (draft) return draft.title
     const sourceTitle = chat.title.trim().toLowerCase()
     const matchesFilename = session.originals.some((file) =>
       [file.name, file.name.replace(/\.[^./\\]+$/, '')].some((part) => part.toLowerCase() === sourceTitle))
     return matchesFilename || !sourceTitle ? 'Imported conversation' : chat.title
   })
-  const [recap, setRecap] = useState('')
-  const [turnIds, setTurns] = useState(new Set<string>())
-  const [photoIds, setPhotos] = useState(new Set<string>())
+  const [recap, setRecap] = useState(draft?.recap ?? '')
   const [page, setPage] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -173,6 +183,13 @@ export default function TransferPanel({ session, card, onBack, onTransfer }: Pan
     }
     return rows
   }, [session.placements, eligible])
+  const [turnIds, setTurns] = useState(() => new Set(draft ? eligible
+    .filter((turn) => draft.turns.has(turn.id) && draft.turns.get(turn.id) === turn.variant)
+    .map((turn) => turn.id) : []))
+  const [photoIds, setPhotos] = useState(() => {
+    const active = [...turnIds].flatMap((id) => byTurn.get(id) ?? [])
+    return new Set(active.filter((photo) => draft?.photos.get(photo.id) === photo.file).map((photo) => photo.id))
+  })
   const inventory = useMemo(() => {
     const filled = new Set(session.placements.map((p) => p.refId))
     return {
@@ -189,6 +206,13 @@ export default function TransferPanel({ session, card, onBack, onTransfer }: Pan
     }
   }, [session, chat.turns])
   useEffect(() => { if (!review) heading.current?.focus() }, [review])
+
+  function backToArchive() {
+    const turns = new Map(eligible.filter((turn) => turnIds.has(turn.id)).map((turn) => [turn.id, turn.variant]))
+    const availablePhotos = [...turns.keys()].flatMap((id) => byTurn.get(id) ?? [])
+    const photos = new Map(availablePhotos.filter((photo) => photoIds.has(photo.id)).map((photo) => [photo.id, photo.file]))
+    onBack({ name, age, persona, title, recap, turns, photos })
+  }
 
   function addTurns(ids: string[]) {
     setTurns((before) => new Set([...before, ...ids]))
@@ -233,7 +257,7 @@ export default function TransferPanel({ session, card, onBack, onTransfer }: Pan
     photos: inventory.photos - review.manifest.photos.length
   }} onBack={() => setReview(null)} onTransfer={onTransfer} />
   return <section className="ca-transfer">
-    <button type="button" className="tr-back" disabled={busy} onClick={onBack}><span aria-hidden="true">←</span> Back to archive</button>
+    <button type="button" className="tr-back" disabled={busy} onClick={backToArchive}><span aria-hidden="true">←</span> Back to archive</button>
     <div className="tr-header">
       <h1 tabIndex={-1} ref={heading}>{!onTransfer && minxImportLive ? 'Import to Minx' : 'Continue on Minx'}</h1>
       <p>Choose the conversation history you want to bring. You’ll review your selection here before continuing.</p>

@@ -3,7 +3,7 @@ import { compareArchive, inspectPhoto, openArchive, openTransfer, saveArchive, s
 import type { Session } from './archive'
 import { parseCard, readSource } from './sources'
 import Timeline, { countMissingPhotos } from './Timeline'
-import TransferPanel, { TransferPreview } from './TransferPanel'
+import TransferPanel, { TransferPreview, type TransferDraft } from './TransferPanel'
 import { FileGuide, Icon, Modal } from './ViewerChrome'
 import PasteChat, { canConfirmSpeakers, ConfirmSpeakers, type CopyEntry } from './PasteChat'
 import { minxImportLive, minxImportOffer, minxImportUrl } from './minx-import'
@@ -93,6 +93,7 @@ function CardSummary({ card, files }: { card: Card; files: readonly File[] }) {
 function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer, preferTransferFile }: AppProps) {
   const showTransferFirst = Boolean(onTransfer && preferTransferFile)
   const [session, setSession] = useState<Session | null>(initialSession ?? null)
+  const [transferDraft, setTransferDraft] = useState<TransferDraft>()
   const [externalTransfer, setExternalTransfer] = useState<TransferBundle | null>(null)
   const [copyEntry, setCopyEntry] = useState<CopyEntry | null>(null)
   const [screen, setScreen] = useState<Screen>(startTransfer && initialSession?.chat.solo ? 'transfer' : 'read')
@@ -142,6 +143,7 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
   }
   function reset() {
     setSession(null)
+    setTransferDraft(undefined)
     setExternalTransfer(null)
     setCopyEntry(null)
     setSavedBlob(null)
@@ -187,6 +189,7 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
         setPendingCard({ file, card })
       } else if (kind === 'transfer') {
         const bundle = await openTransfer(file)
+        setTransferDraft(undefined)
         setExternalTransfer(bundle)
         if (preferTransferFile && onTransfer) {
           await onTransfer(bundle)
@@ -213,7 +216,10 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
             'This is a different archive. Choose the ZIP you just saved to check it against this conversation.',
           )
         }
-        setSession(next)
+        if (!checkingDownload) {
+          setSession(next)
+          setTransferDraft(undefined)
+        }
         setDirty(false)
         setSavedBlob(null)
         setScreen('read')
@@ -235,6 +241,7 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
     top.current?.scrollIntoView({ block: 'start' })
   }
   function finishCopy(next: Session) {
+    setTransferDraft(undefined)
     update(next)
     setCopyEntry(null)
     setScreen('read')
@@ -527,7 +534,11 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
             <TransferPanel
               session={session}
               card={session.card}
-              onBack={() => go('read')}
+              draft={transferDraft}
+              onBack={(draft) => {
+                setTransferDraft(draft)
+                go('read')
+              }}
               onTransfer={onTransfer}
             />
           </main>
