@@ -14,6 +14,22 @@ const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest(
 const minxImportLive = process.env.VITE_MINX_IMPORT_LIVE === 'true'
 const minxImportAction = minxImportLive ? 'Import to Minx' : 'Continue on Minx'
 
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('explains supported chat exports and links to the Candy.ai guides', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chat Archive')
+    await expect(page.getByText(/OurDream/)).toBeVisible()
+    await page.getByRole('link', { name: /install candy chat saver/i }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Candy Chat Saver')
+    await expect(page.getByRole('link', { name: /full candy\.ai chat walkthrough/i })).toHaveAttribute(
+      'href',
+      'https://minx.chat/ai-girlfriend/save-candy-ai-chat',
+    )
+  })
+})
+
 async function capture(page: Page, info: TestInfo, name: string) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   const path = info.outputPath(`${name}.png`)

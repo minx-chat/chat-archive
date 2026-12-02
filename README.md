@@ -8,7 +8,7 @@ Open a character chat export, put missing photos back into the conversation, and
 
 **Saving a Candy.ai chat?** Open the conversation in your desktop browser and use Candy Chat Saver to read its messages and available photos right in the extension. Download a ZIP to keep a backup you can reopen anytime. [Get the extension](https://minx-chat.github.io/chat-archive/candy-chat-saver/)
 
-**Bring your conversation to Minx.** When Minx account import is available, get **100 free credits** after your first successful import, once per Minx account.
+**Bring your conversation to Minx.** Get **100 free credits** after your first successful chat import, once per Minx account. [Read the Candy.ai export and import walkthrough](https://minx.chat/ai-girlfriend/save-candy-ai-chat)
 
 ### Open and repair a conversation
 
