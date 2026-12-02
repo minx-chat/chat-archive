@@ -1,8 +1,8 @@
 
 const scope = self.registration.scope;
 const prefix = 'minx-archive-shell:' + scope + ':';
-const key = prefix + "archive-f272e0f9f2fdfe84";
-const urls = ["assets/App-BJUoEH93.js","assets/App-DPxQeKjo.css","assets/archive.js","assets/embed.js","brand/Bodoni-Moda-OFL.txt","brand/DM-Sans-OFL.txt","brand/README.md","brand/bodoni-moda-italic.woff2","brand/dm-sans.woff2","brand/hero.webp","brand/logo.svg","index.html"].map(path => new URL(path, scope).href);
+const key = prefix + "archive-9f4b475b4154fb0b";
+const urls = ["assets/App-B7WgOO4o.js","assets/App-DPxQeKjo.css","assets/archive.js","assets/embed.js","brand/Bodoni-Moda-OFL.txt","brand/DM-Sans-OFL.txt","brand/README.md","brand/bodoni-moda-italic.woff2","brand/dm-sans.woff2","brand/hero.webp","brand/logo.svg","brand/runtime-licenses.txt","index.html"].map(path => new URL(path, scope).href);
 const home = new URL('index.html', scope).href;
 self.addEventListener('install', event => event.waitUntil(caches.open(key).then(cache => cache.addAll(urls)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(prefix) && k !== key).map(k => caches.delete(k)))).then(() => self.clients.claim())));
