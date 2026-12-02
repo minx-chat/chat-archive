@@ -53,6 +53,10 @@ h1 em { font-family: "Bodoni Moda", Georgia, serif; color: var(--pink); font-wei
 dl, dd { margin: 0; }
 dl div { display: grid; grid-template-columns: 4.3rem 1fr; gap: .5rem; padding: .54rem 0; border-top: 1px solid var(--line); font-size: .9rem; }
 dt { color: var(--muted); }
+.import-offer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; margin: 0 0 2.5rem; padding: clamp(1rem, 3vw, 1.85rem); border: 1px solid #9b6078; border-radius: .9rem; background: #3b2533; }
+.import-offer h2 { margin: 0; font-size: clamp(1.4rem, 2.9vw, 2rem); line-height: 1.2; letter-spacing: -.04em; }
+.import-offer p { margin: .4rem 0 0; }
+.import-action { margin-top: 1rem; }
 .reading-layout { display: grid; grid-template-columns: minmax(11rem, .55fr) minmax(0, 2fr); gap: clamp(2rem, 6vw, 5rem); border-top: 1px solid var(--line); }
 .contents { align-self: start; display: grid; padding-block: 2.35rem; gap: .7rem; }
 .contents a { text-decoration: none; color: var(--muted); }

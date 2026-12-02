@@ -4,11 +4,20 @@ import { join } from 'node:path'
 import { publishStoreLink } from './store-link.mjs'
 
 const directory = new URL('../dist/', import.meta.url)
-if (process.env.CWS_PUBLIC_ITEM_ID) {
-  const guide = new URL('candy-chat-saver/index.html', directory)
-  const html = await readFile(guide, 'utf8')
-  await writeFile(guide, publishStoreLink(html, process.env.CWS_PUBLIC_ITEM_ID))
+const guide = new URL('candy-chat-saver/index.html', directory)
+const sourceGuide = await readFile(guide, 'utf8')
+const guideWithAvailableOffers = sourceGuide.replace(
+  /^[ \t]*<!-- minx-import-live-start -->\r?\n([\s\S]*?)^[ \t]*<!-- minx-import-live-end -->\r?\n/gm,
+  (_block, offer) => process.env.VITE_MINX_IMPORT_LIVE === 'true' ? offer : '',
+)
+if (guideWithAvailableOffers.includes('<!-- minx-import-live-')) {
+  throw new Error('The Candy Chat Saver guide contains an unmatched Minx import offer marker.')
 }
+const publishedGuide = process.env.CWS_PUBLIC_ITEM_ID
+  ? publishStoreLink(guideWithAvailableOffers, process.env.CWS_PUBLIC_ITEM_ID)
+  : guideWithAvailableOffers
+await writeFile(guide, publishedGuide)
+
 async function files(dir, prefix = '') {
   const result = []
   for (const item of await readdir(dir, { withFileTypes: true })) {

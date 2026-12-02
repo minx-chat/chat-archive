@@ -6,10 +6,14 @@ To keep a chat with its photos, use **Candy Chat Saver** in desktop Chrome, Brav
 
 1. In Candy.ai, open the conversation you want. Scroll up until you can see the oldest message you want to keep. Give older messages and pictures time to load.
 2. Open **Candy Chat Saver** from your browser’s Extensions menu. To have it scroll for more history, check **Load older messages**. Click **Prepare archive**. Keep the Candy.ai chat and the new tab open while it works.
-3. Check the message and photo counts. If you see **Try missing photos again**, you can allow access to Candy.ai’s photo server to try filling those gaps. Click **Download archive** to save `candy-chat.chatarchive.zip`.
-4. Open Chat Archive, choose **Open saved archive**, and select that ZIP. Compare the first and last messages with Candy.ai. If a photo is missing and you have a copy on your device, choose **Add photo** at that message. To keep your changes, choose **Save archive**, then **Prepare download** and **Download archive**. [Open Chat Archive](https://minx-chat.github.io/chat-archive/)
+3. Check the message and photo counts. If you see **Try missing photos again**, you can allow access to Candy.ai’s photo server to try filling those gaps. Choose **Open Chat Archive** to read the conversation in the extension. Choose **Download archive** if you want a ZIP backup first.
+4. Compare the first and last messages with Candy.ai. If you have a local copy of a missing picture, choose **Add photo** at that message. Choose **Save archive** to keep your changes. You can also reopen any saved ZIP with **Open saved archive** in the browser viewer. [Open Chat Archive](https://minx-chat.github.io/chat-archive/)
 
 The extension saves messages currently loaded in that Candy.ai conversation. It includes visible photos it can read and leaves a gap for each photo it recognizes but cannot save, including locked photos. You can reopen the saved conversation without a Minx account. The ZIP contains the conversation and its saved photos in an unencrypted file.
+
+## Continue the chat on Minx
+
+When account import is available, get **100 free credits** after your first successful chat import, once per Minx account. From your conversation in Chat Archive, choose **Continue on Minx**, review the selection and save the Minx transfer. Open that file on Minx, check any applicable fee and confirm when you’re ready to send the selection.
 
 ## Paste messages instead
 

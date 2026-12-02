@@ -12,6 +12,7 @@ import { gardenPhoto } from '../fixtures/garden-photo.ts'
 const candyUrl = 'https://candy.ai/ai-girlfriend/kara-prescott'
 const sourceOrigin = new URL(candyUrl).origin
 const cdnOrigin = 'https://cdn.candy.ai'
+const liveMinxImport = process.env.VITE_MINX_IMPORT_LIVE === 'true'
 const assetPath = '/synthetic-archive-fixtures/'
 const pageAssets = [
   'lantern-sketch.png', 'MISSING_DRAWING.png', 'CANARY_PROFILE_AVATAR.png',
@@ -83,6 +84,20 @@ async function inspectDownload(bytes, photo, excludedPhoto, page, visiblePixels)
   }
 }
 
+async function expectConversation(page) {
+  const turns = page.getByRole('article', { name: /^Message \d+ from / })
+  await expect(turns, 'The archive viewer should show the prepared conversation').toHaveCount(4)
+  for (const [index, text] of sourceText.entries()) await expect(turns.nth(index)).toContainText(text)
+  await expect(turns.nth(1).getByText('Restored photo', { exact: true })).toBeVisible()
+  await expect(turns.nth(1).getByRole('img')).toHaveJSProperty('naturalWidth', 120)
+  await expect(turns.nth(1).getByRole('img')).toHaveJSProperty('naturalHeight', 80)
+  for (const index of [2, 3]) {
+    await expect(turns.nth(index).getByText('Missing photo', { exact: true })).toBeVisible()
+    await expect(turns.nth(index).getByRole('button', { name: 'Add photo', exact: true })).toBeEnabled()
+  }
+  await expect(page.getByRole('button', { name: 'Save archive', exact: true })).toBeEnabled()
+}
+
 async function run(imageOrigin) {
   await inInstalledBrowser(async ({ browserContext, sourcePage, prepare, downloadArchive, openOffline, viewerOrigin }) => {
     const originalHtml = await readFile(new URL('./candy-conversation.html', import.meta.url), 'utf8')
@@ -101,10 +116,9 @@ async function run(imageOrigin) {
       context.fillRect(0, 0, canvas.width, canvas.height)
       return canvas.toDataURL('image/png').split(',')[1]
     }), 'base64')
-    const logs = [], sourceReads = [], viewerReferers = []
-    const viewerUrl = 'https://minx-chat.github.io/chat-archive/'
+    const logs = [], sourceReads = [], viewerRequests = []
     let disallowedCount = 0, sentCredential = false
-    let captureStarted = false
+    let captureStarted = false, openingViewer = false
     browserContext.on('console', message => logs.push(message.text()))
     browserContext.on('weberror', error => logs.push(error.error().message))
     await browserContext.addCookies([sourceOrigin, cdnOrigin].map(url => ({
@@ -112,11 +126,8 @@ async function run(imageOrigin) {
     })))
     await browserContext.route(/^https?:/, async route => {
       const url = new URL(route.request().url())
+      if (openingViewer) viewerRequests.push(url.origin)
       if (url.origin === viewerOrigin) return route.continue()
-      if (url.href === viewerUrl) {
-        viewerReferers.push((await route.request().allHeaders()).referer ?? null)
-        return route.fulfill({ contentType: 'text/html', body: '<title>Chat Archive test viewer</title>' })
-      }
       if (url.href === candyUrl && !captureStarted) return route.fulfill({ contentType: 'text/html;charset=utf-8', body: html })
       const name = url.pathname.slice(assetPath.length)
       const expectedOrigin = name === 'lantern-sketch.png' ? imageOrigin : sourceOrigin
@@ -144,34 +155,79 @@ async function run(imageOrigin) {
     await expect(prep.locator('#messages')).toHaveText('4')
     await expect(prep.locator('#photos')).toHaveText('1')
     await expect(prep.locator('#missing')).toHaveText('2')
+    if (!liveMinxImport) await expect(prep.getByRole('button', { name: 'Import to Minx', exact: true })).toHaveCount(0)
     const notice = await prep.locator('#notice').innerText()
     const visiblePixels = notice.includes('1 image was saved from visible pixels as PNG.')
     assert.equal(visiblePixels, imageOrigin === sourceOrigin, 'The preparation notice must describe the recovery path used')
-    const downloadedPath = await downloadArchive(prep)
-    await inspectDownload(await readFile(downloadedPath), photo, excludedPhoto, prep, visiblePixels)
-    await expect(prep.getByRole('status')).toContainText('Select Open Chat Archive')
-    assert.deepEqual(viewerReferers, [], 'Downloading an archive does not open the viewer')
-    const openViewer = prep.getByRole('link', { name: 'Open Chat Archive', exact: true })
-    await expect(openViewer).toBeVisible()
-    const [viewerTab] = await Promise.all([browserContext.waitForEvent('page'), openViewer.click()])
-    await viewerTab.waitForURL(viewerUrl)
-    await expect(viewerTab).toHaveTitle('Chat Archive test viewer')
-    assert.deepEqual(viewerReferers, [null], 'The viewer request does not reveal the archive preparation URL')
-    await expect(downloadLink).toBeVisible()
-    await viewerTab.close()
-    const readerPage = await openOffline(downloadedPath)
-    const turns = readerPage.getByRole('article', { name: /^Message \d+ from / })
-    await expect(turns).toHaveCount(4)
-    for (let i=0; i<sourceText.length; i++) await expect(turns.nth(i)).toContainText(sourceText[i])
-    await expect(turns.nth(1).getByText('Restored photo', { exact: true })).toBeVisible()
-    await expect(turns.nth(1).getByRole('img')).toHaveJSProperty('naturalWidth', 120)
-    await expect(turns.nth(1).getByRole('img')).toHaveJSProperty('naturalHeight', 80)
-    for (const index of [2,3]) await expect(turns.nth(index).getByText('Missing photo', { exact: true })).toBeVisible()
+    const downloadedPath = imageOrigin === cdnOrigin ? await downloadArchive(prep) : null
+    if (downloadedPath) {
+      await inspectDownload(await readFile(downloadedPath), photo, excludedPhoto, prep, visiblePixels)
+      await expect(downloadLink).toBeVisible()
+    }
+
+    let viewerDownloads = 0, viewerFilePickers = 0
+    prep.on('download', () => { viewerDownloads++ })
+    prep.on('filechooser', () => { viewerFilePickers++ })
+    const existingTabs = browserContext.pages().length
+    openingViewer = true
+    await prep.getByText('Open Chat Archive', { exact: true }).click()
+    await expectConversation(prep)
+    openingViewer = false
+    await expect(downloadLink).toBeHidden()
+    assert.ok(prep.url().startsWith('chrome-extension://'), 'The archive viewer should remain inside the extension')
+    assert.equal(browserContext.pages().length, existingTabs, 'Opening the archive should reuse the preparation tab')
+    assert.deepEqual(viewerRequests, [], 'Opening the archive should need no network request')
+    assert.equal(viewerDownloads, 0, 'Opening the archive should not download a ZIP')
+    assert.equal(viewerFilePickers, 0, 'Opening the archive should not ask for a file')
+    if (downloadedPath) {
+      await expectConversation(await openOffline(downloadedPath))
+    } else {
+      const gap = prep.getByRole('article', { name: /^Message 3 from / })
+      const [picker] = await Promise.all([
+        prep.waitForEvent('filechooser'),
+        gap.getByRole('button', { name: 'Add photo', exact: true }).click(),
+      ])
+      await picker.setFiles({ name: 'my-drawing.png', mimeType: 'image/png', buffer: Buffer.from(photo) })
+      await expect(gap.getByText('Restored photo', { exact: true })).toBeVisible()
+      await expect(gap.getByRole('img')).toHaveJSProperty('naturalWidth', 120)
+      await prep.getByRole('button', { name: 'Save archive', exact: true }).click()
+      await expect(prep.getByRole('button', { name: 'Prepare download', exact: true })).toBeEnabled()
+    }
+
+    if (imageOrigin === sourceOrigin && liveMinxImport) {
+      await prep.close()
+      const importPrep = await prepare(logs)
+      const importButton = importPrep.getByRole('button', { name: 'Import to Minx', exact: true })
+      const main = importPrep.getByRole('main')
+      await expect(importButton).toBeEnabled()
+      await expect(main.getByText(/100 free credits/i)).toBeVisible()
+      await expect(main.getByText(/once per account/i)).toBeVisible()
+
+      let importDownloads = 0, importFilePickers = 0
+      importPrep.on('download', () => { importDownloads++ })
+      importPrep.on('filechooser', () => { importFilePickers++ })
+      const tabsBeforeImport = browserContext.pages().length
+      openingViewer = true
+      await importButton.click()
+      await expect(main.getByRole('heading', { level: 1, name: 'Import to Minx', exact: true })).toBeVisible()
+      await expect(main.getByText(/100 free credits/i)).toBeVisible()
+      await expect(main.getByText(/once per account/i)).toBeVisible()
+      await expect(main.getByRole('checkbox', { name: 'Select message 2 from Juniper', exact: true })).toBeVisible()
+      await expect(main.getByRole('button', { name: 'Review selection', exact: true })).toBeVisible()
+      openingViewer = false
+      assert.ok(importPrep.url().startsWith('chrome-extension://'), 'Import selection must open inside the extension')
+      assert.equal(browserContext.pages().length, tabsBeforeImport, 'Import selection should reuse the preparation tab')
+      assert.deepEqual(viewerRequests, [], 'Opening the archive or import selection should need no network request')
+      assert.equal(importDownloads, 0, 'Opening import selection should not download the archive')
+      assert.equal(importFilePickers, 0, 'Opening import selection should not ask for a file')
+      console.log('The enabled Minx import opens the prepared chat and credit offer locally before any handoff.')
+    }
+
     assert.equal(disallowedCount, 0, 'Unknown or external source request was attempted')
     assert.deepEqual(sourceReads, visiblePixels ? [] : [['GET', 'lantern-sketch.png']], 'Only original-file recovery may request the allowed image once')
     assert.equal(sentCredential, false, 'The saver sent a credential while reading the message photo')
     assert.ok(logs.every(text => !/CANARY_|synthetic-session|kara-prescott|synthetic-archive-fixtures/i.test(text)), 'Page or credential metadata appeared in a log')
-    console.log('Installed Candy Chat Saver passed using ' + (visiblePixels ? 'visible pixels' : 'the original file') + '. Four ordered turns, one pixel-verified photo, two gaps and offline reopening.')
+    console.log('Installed Candy Chat Saver passed using ' + (visiblePixels ? 'visible pixels' : 'the original file') + '. Four ordered turns, one photo, two gaps and one-click offline opening.')
   })
 }
 

@@ -63,6 +63,8 @@ html.ca-standalone, .ca-standalone body { background: #191419; margin: 0; min-he
 .ca-btn-quiet { background: transparent; border-color: transparent; }
 .ca-local-note { margin-top: 17px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ca-muted); }
 .ca-local-note svg { flex-shrink: 0; color: #d89aad; }
+.ca-import-offer { margin-top: 18px; display: flex; gap: 8px 20px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border: 1px solid #795264; border-radius: 10px; background: #392635; }
+.ca-import-offer p { color: #ffe5ee; font-weight: 620; }
 .ca-art { position: relative; isolation: isolate; padding: 10px 20px 14px 8px; }
 .ca-art::before { content: ""; position: absolute; z-index: -1; inset: 5% 1.5% 4% 5%; transform: rotate(4.5deg); border-radius: 4px; background: linear-gradient(125deg,#775465,#644452 60%,#805664); border: 1px solid #916776; }
 .ca-print { aspect-ratio: 1.52; padding: clamp(6px, .6vw, 10px); padding-bottom: clamp(15px,1.65vw,25px); border-radius: 4px; background: #f2e2dc; transform: rotate(-3deg); box-shadow: 0 14px 28px #08030860; }

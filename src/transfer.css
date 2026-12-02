@@ -103,3 +103,5 @@
   .ca-transfer .tr-photo-checks { margin-left: 0; }
   .ca-transfer .tr-choice { padding: .7rem .4rem; }
 }
+
+.ca-transfer .tr-credit-offer { padding: 10px 14px; border: 1px solid #795264; border-radius: 9px; background: #392635; color: #ffe5ee; font-weight: 650; }

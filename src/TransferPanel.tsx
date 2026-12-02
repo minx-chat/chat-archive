@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { activePlacements, buildTransfer, saveTransfer, type Session } from './archive'
+import { minxImportLive, minxImportOffer, minxImportUrl } from './minx-import'
 import './transfer.css'
 
 export type ReviewedTransfer = Awaited<ReturnType<typeof buildTransfer>>
@@ -234,7 +235,7 @@ export default function TransferPanel({ session, card, onBack, onTransfer }: Pan
   return <section className="ca-transfer">
     <button type="button" className="tr-back" disabled={busy} onClick={onBack}><span aria-hidden="true">←</span> Back to archive</button>
     <div className="tr-header">
-      <h1 tabIndex={-1} ref={heading}>Continue on Minx</h1>
+      <h1 tabIndex={-1} ref={heading}>{!onTransfer && minxImportLive ? 'Import to Minx' : 'Continue on Minx'}</h1>
       <p>Choose the conversation history you want to bring. You’ll review your selection here before continuing.</p>
     </div>
     {!chat.solo ? <p className="tr-warning" role="status">Minx accepts an export with one user and one character. You can keep this conversation in a private archive.</p> :
@@ -287,6 +288,7 @@ export default function TransferPanel({ session, card, onBack, onTransfer }: Pan
         </fieldset>
         <aside className="tr-summary">
           <h2>Your selection</h2>
+          {!onTransfer && minxImportLive && <p className="tr-credit-offer">{minxImportOffer}</p>}
           <div className="tr-metrics" aria-live="polite"><div><b>{turnIds.size}</b><span>Messages</span></div><div><b>{photoIds.size}</b><span>Photos</span></div></div>
           <p>Minx accepts fictional characters ages 20–120. On Minx, you can confirm an AI age check of the selected dialogue and pictures.</p>
           {error && <p role="alert" className="tr-warning">{error}</p>}
@@ -298,6 +300,7 @@ export default function TransferPanel({ session, card, onBack, onTransfer }: Pan
 
 export function TransferPreview({ transfer, onBack, onTransfer, omissions }: PreviewProps) {
   const { manifest, assets } = transfer
+  const handoffLive = !onTransfer && minxImportLive
   const [download, setDownload] = useState<Blob>()
   const [startedDownload, setStartedDownload] = useState(false)
   const [error, setError] = useState('')
@@ -365,6 +368,7 @@ export function TransferPreview({ transfer, onBack, onTransfer, omissions }: Pre
       </div>
       <aside className="tr-summary">
         <h2>Transfer contents</h2>
+        {handoffLive && <p className="tr-credit-offer">{minxImportOffer}</p>}
         <div className="tr-metrics"><div><b>{manifest.thread.messages.length}</b><span>Messages</span></div><div><b>{manifest.photos.length}</b><span>Photos</span></div></div>
         {omissions && <div className="tr-local-summary">
           <h3>Staying in your archive</h3>
@@ -377,17 +381,17 @@ export function TransferPreview({ transfer, onBack, onTransfer, omissions }: Pre
         </div>}
         <p>{onTransfer
           ? 'Continue to the Minx confirmation screen to see the cost and AI age-check details.'
-          : import.meta.env.VITE_MINX_IMPORT_LIVE === 'true' ? 'Save this file, then choose it on Minx. Minx shows the cost and asks for confirmation before sending your selection for an AI age check.' : 'Save a Minx transfer for the upcoming account importer. The selection stays on your device.'}</p>
+          : handoffLive ? 'Download your selection, then open Minx and choose the file. You’ll see the cost and confirm before sending it for an AI age check.' : 'Save a Minx transfer for the upcoming account importer. The selection stays on your device.'}</p>
         {error && <p role="alert" className="tr-warning">{error}</p>}
         {onTransfer
           ? <button type="button" className="ca-btn ca-btn-primary" disabled={submitting} onClick={continueToHost}>{submitting ? 'Opening confirmation…' : 'Continue to Minx confirmation'} <span aria-hidden="true">→</span></button>
-          : url ? <a className="ca-btn ca-btn-primary" href={url} download="selected-chat.minx.zip" onClick={() => setStartedDownload(true)}>Save Minx transfer <span aria-hidden="true">↓</span></a>
+          : url ? <a className={startedDownload && handoffLive ? 'ca-btn' : 'ca-btn ca-btn-primary'} href={url} download="selected-chat.minx.zip" onClick={() => setStartedDownload(true)}>Save Minx transfer <span aria-hidden="true">↓</span></a>
             : error ? <button type="button" className="ca-btn" onClick={() => setAttempt(attempt + 1)}>Retry download</button>
               : <p role="status">Preparing download…</p>}
-        {startedDownload && !onTransfer && import.meta.env.VITE_MINX_IMPORT_LIVE !== 'true' && <p>Your transfer is ready to keep. Account import on Minx is coming soon.</p>}
-        {startedDownload && !onTransfer && import.meta.env.VITE_MINX_IMPORT_LIVE === 'true' && <div className="tr-handoff">
+        {startedDownload && !onTransfer && !handoffLive && <p>Your transfer is ready to keep. Account import on Minx is coming soon.</p>}
+        {startedDownload && handoffLive && <div className="tr-handoff">
           <p role="status">Choose <strong>selected-chat.minx.zip</strong> from your downloads on Minx.</p>
-          <a className="ca-btn" href="https://minx.chat/import" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open Minx import <span aria-hidden="true">↗</span></a>
+          <a className="ca-btn ca-btn-primary" href={minxImportUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open Minx import <span aria-hidden="true">↗</span></a>
         </div>}
       </aside>
     </div>

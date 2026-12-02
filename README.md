@@ -6,14 +6,16 @@ Open a character chat export, put missing photos back into the conversation, and
 
 [Open Chat Archive](https://minx-chat.github.io/chat-archive/)
 
-**Saving a Candy.ai chat?** Open the conversation in your desktop browser and use Candy Chat Saver to download its messages and available photos together. Then choose **Open saved archive** here. [Get the extension](https://minx-chat.github.io/chat-archive/candy-chat-saver/)
+**Saving a Candy.ai chat?** Open the conversation in your desktop browser and use Candy Chat Saver to read its messages and available photos right in the extension. Download a ZIP to keep a backup you can reopen anytime. [Get the extension](https://minx-chat.github.io/chat-archive/candy-chat-saver/)
+
+**Bring your conversation to Minx.** When Minx account import is available, get **100 free credits** after your first successful import, once per Minx account.
 
 ### Open and repair a conversation
 
 1. Choose **Open chat export** if you have one of the files listed below. If you copied text from Candy.ai or OurDream, choose the service by name, paste the conversation or open a plain text file, then check who said each message. You can also enter messages manually. [Try a fictional SillyTavern chat](tests/fixtures/upstream/sillytavern-1.19.1-solo.jsonl)
 2. Click a missing-photo slot to attach a saved picture. If the export left no marker, use the message menu to add a photo after that message. You can replace pictures and leave gaps.
 3. Save a **portable archive** and reopen it to check the result. The ZIP includes original inputs, your repaired timeline and pictures. It is unencrypted. Keep it somewhere private.
-4. To move a selection to Minx, review the exact messages, photos and continuity note, then save a separate Minx transfer. Account import is awaiting activation on Minx. A verified deployment can enable its first-party handoff link at build time with `VITE_MINX_IMPORT_LIVE=true`. The standalone viewer sends nothing to Minx.
+4. Choose **Continue on Minx** to review the messages, photos and continuity note you want to bring. Save the separate Minx transfer, then open it on Minx when account import is available. Minx shows any import fee before you confirm. Your selection stays on your device until you confirm and send it to Minx.
 
 ![A fictional conversation with a restored photo and its alternative reply](docs/repaired-conversation.png)
 
@@ -50,6 +52,8 @@ npm run test:extension
 The build also produces `dist-extension/` for **Load unpacked** and `dist/candy-chat-saver.zip` for distribution. To rebuild only the extension, run `npm run build:extension`.
 
 GitHub Actions tests changes to `main` and publishes the viewer, installation guide, privacy policy and extension ZIP. The Store release workflow produces a versioned package for the first dashboard upload and supports updates after a publisher connects the live item. [Chrome Web Store release guide](docs/chrome-web-store-release.md) · [Listing and screenshots](store/listing.md)
+
+Set `VITE_MINX_IMPORT_LIVE=true` for GitHub Pages after verifying that Minx accepts imports and awards the first-import credit bonus. This enables the live import handoff and offer on the public guide.
 
 ### Contribute
 

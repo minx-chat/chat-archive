@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <title>How to export a Candy.ai chat with photos | Candy Chat Saver</title>
-  <meta name="description" content="Save your Candy.ai conversation and available photos to a local ZIP with Candy Chat Saver. Learn how to load older messages, reopen the chat and fill photo gaps.">
+  <meta name="description" content="Export your Candy.ai chat history and available photos with Candy Chat Saver for Chrome, Brave and Edge. Open the conversation locally, restore missing photos and keep a ZIP backup.">
   <link rel="canonical" href="https://minx-chat.github.io/chat-archive/candy-chat-saver/">
   <link rel="sitemap" type="application/xml" href="../sitemap.xml">
   <meta property="og:type" content="website">
@@ -26,14 +26,19 @@
   <a class="skip" href="#main">Skip to guide</a>
   <header class="masthead wrap">
     <a class="brand" href="../"><img src="../brand/logo.svg" alt="" width="34" height="34"> Chat Archive</a>
-    <nav aria-label="Main navigation"><a href="../">Open viewer</a><a href="./privacy/">Privacy</a></nav>
+    <nav aria-label="Main navigation">
+      <!-- minx-import-live-start -->
+      <a href="#import">Import to Minx</a>
+      <!-- minx-import-live-end -->
+      <a href="../">Open viewer</a><a href="./privacy/">Privacy</a>
+    </nav>
   </header>
 
   <main id="main" class="wrap">
     <div class="hero">
       <div class="hero-copy">
         <h1>Export a Candy.ai chat <em>with photos.</em></h1>
-        <p class="intro">Candy Chat Saver saves the messages loaded in your conversation and the available photos beside them. You get one ZIP file to keep on your computer and reopen in Chat Archive.</p>
+        <p class="intro">Candy Chat Saver saves the loaded messages and available photos from your Candy.ai conversation. Open the chat right in the extension or keep a ZIP backup on your computer.</p>
         <div class="actions">
           <!-- store-install-action -->
           <a class="primary" href="../candy-chat-saver.zip" download>Download extension ZIP</a>
@@ -47,16 +52,29 @@
         <dl>
           <div><dt>Messages</dt><dd>In conversation order</dd></div>
           <div><dt>Photos</dt><dd>Attached to their messages</dd></div>
-          <div><dt>Opens in</dt><dd><a href="../">Chat Archive</a></dd></div>
+          <div><dt>Opens in</dt><dd>The extension or <a href="../">Chat Archive</a></dd></div>
         </dl>
       </aside>
     </div>
+
+    <!-- minx-import-live-start -->
+    <section class="import-offer" aria-labelledby="offer-heading">
+      <div>
+        <h2 id="offer-heading">Keep the conversation going on Minx</h2>
+        <p>Get <strong>100 free credits</strong> after your first successful chat import. Once per Minx account.</p>
+      </div>
+      <a class="primary" href="https://minx.chat/import">Import to Minx</a>
+    </section>
+    <!-- minx-import-live-end -->
 
     <div class="reading-layout">
       <nav class="contents" aria-label="On this page">
         <a href="#install">Install the extension</a>
         <a href="#export">Export your conversation</a>
         <a href="#reopen">Reopen your archive</a>
+        <!-- minx-import-live-start -->
+        <a href="#import">Import to Minx and get 100 credits</a>
+        <!-- minx-import-live-end -->
         <a href="#questions">Common questions</a>
       </nav>
       <article class="article">
@@ -74,21 +92,33 @@
           <ol>
             <li>Open the conversation on Candy.ai. Scroll up to load earlier messages. If you want the words from a voice note, expand its transcript until the full text is visible.</li>
             <li>Open <strong>Candy Chat Saver</strong> from the Extensions menu. You can select <strong>Load older messages</strong> to have it scroll back for a limited time. Choose <strong>Prepare archive</strong> and keep both tabs open.</li>
-            <li>Review the counts for messages, saved photos and missing photos. If offered, choose <strong>Try missing photos again</strong> to allow access to the Candy.ai photo server named in the prompt. You can also keep the gaps.</li>
-            <li>Choose <strong>Download archive</strong> and save <strong>candy-chat.chatarchive.zip</strong>. Keep this ZIP intact.</li>
+            <li>Review the message and photo counts. If you see <strong>Try missing photos again</strong>, use it to allow access to the Candy.ai photo server named in the prompt.</li>
+            <li>Choose <strong>Open Chat Archive</strong> to read the conversation in the extension. Choose <strong>Download archive</strong> if you want a ZIP backup first.</li>
           </ol>
         </section>
         <section id="reopen">
-          <h2>Reopen your archive</h2>
-          <p>In Chat Archive, choose <strong>Open saved archive</strong> and select your chat ZIP. Compare the first and last messages with Candy.ai. If older messages are missing, load them in Candy.ai and save again.</p>
+          <h2>Repair or reopen your archive</h2>
           <p>To fill a gap, choose <strong>Add photo</strong> on that message and pick a copy from your device. Choose <strong>Save archive</strong> to keep your changes. The ZIP is unencrypted, so store it somewhere private.</p>
+          <p>If you already downloaded your ZIP, open the browser viewer and choose <strong>Open saved archive</strong>. Compare the first and last messages with Candy.ai. If older messages are missing, load them in Candy.ai and save again.</p>
           <a class="secondary" href="../">Open Chat Archive</a>
         </section>
+        <!-- minx-import-live-start -->
+        <section id="import">
+          <h2>Import your Candy.ai chat into Minx</h2>
+          <p>Bring a one-to-one conversation to Minx and pick up where you left off. You get <strong>100 free credits</strong> after your first successful import, once per Minx account.</p>
+          <ol>
+            <li>In Chat Archive, choose <strong>Continue on Minx</strong> and review the messages and available photos you want to bring.</li>
+            <li>Save the Minx transfer file, then open Minx import and sign in. Choose the file you just saved.</li>
+            <li>Review the import details and any fee. Select <strong>Confirm and send</strong> when you are ready to share your selection with Minx.</li>
+          </ol>
+          <a class="primary import-action" href="https://minx.chat/import">Open Minx import</a>
+        </section>
+        <!-- minx-import-live-end -->
         <section id="questions">
           <h2>Common questions</h2>
           <details open>
             <summary>Which photos and media are included?</summary>
-            <p>The saver looks for unlocked photos displayed inside messages. A locked or unreadable photo can leave a gap. Videos and voice notes keep their places as text markers. An expanded voice note can also include its visible transcript. Playable audio and video files are outside the archive.</p>
+            <p>The saver looks for unlocked photos displayed inside messages. A locked, unloaded or unreadable photo can leave a gap. If the photo is visible in the original chat, let it finish loading there before preparing a new archive. Videos and voice notes keep their places as text markers. An expanded voice note can also include its visible transcript.</p>
           </details>
           <details>
             <summary>Can I save my chat without installing anything?</summary>
@@ -98,6 +128,12 @@
             <summary>Who receives my conversation?</summary>
             <p>The extension prepares the archive locally. It can request an available photo from Candy.ai when the image cannot be saved from the screen. You decide whether to share your downloaded file. <a href="./privacy/">Read the extension privacy policy</a>.</p>
           </details>
+          <!-- minx-import-live-start -->
+          <details>
+            <summary>When do I get the 100 free credits?</summary>
+            <p>Minx adds them after your first successful chat import, once per account. You can see any applicable import fee before you confirm.</p>
+          </details>
+          <!-- minx-import-live-end -->
         </section>
       </article>
     </div>

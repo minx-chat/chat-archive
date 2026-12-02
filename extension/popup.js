@@ -1,6 +1,8 @@
 import { captureCandyChat } from './capture.js'
 import { loadEarlierCandyMessages, stopEarlierCandyMessages } from './history.js'
 import { makeCandyArchive } from './package.ts'
+import { openArchive } from '../src/archive/portable'
+import { minxImportLive, minxImportOffer } from '../src/minx-import'
 import { missingPhotoPermissions, protectedPhotoOrigin, readCandyPhoto, readRenderedCandyPhoto, renderedPhotoUrl } from './photo.js'
 
 const pageOrigin = 'https://candy.ai'
@@ -9,7 +11,8 @@ const loadingChatErrors = new Set(['chat-not-rendered', 'no-messages'])
 const retryableChatErrors = new Set([...loadingChatErrors, 'chat-obstructed', 'unsupported-messages'])
 const ui = Object.fromEntries(Array.from(document.querySelectorAll('[id]'), node => [node.id, node]))
 const params = new URLSearchParams(location.hash.slice(1))
-let tabId, docId, pin, capture, resultUrl, controller, historyReport, historyRun
+let tabId, docId, pin, capture, resultUrl, preparedArchive, controller, historyReport, historyRun
+let openingArchive = false
 let retryOrigins = []
 
 // This function runs in the isolated world on the original Candy.ai document.
@@ -57,6 +60,37 @@ function fail(message, retry = false) {
 function clearUrl() {
   if (resultUrl) URL.revokeObjectURL(resultUrl)
   resultUrl = undefined
+  preparedArchive = undefined
+}
+
+async function openPreparedArchive(startTransfer = false) {
+  if (!preparedArchive || controller || openingArchive) return
+  openingArchive = true
+  ui['open-archive'].disabled = true
+  ui['minx-import'].disabled = true
+  say('Opening your archive…')
+  try {
+    const archive = new File([preparedArchive], ui.download.download, { type: 'application/zip' })
+    const [{ mountArchiveViewer }, initialSession] = await Promise.all([
+      import('../src/embed'),
+      openArchive(archive),
+    ])
+    mountArchiveViewer(ui.viewer, { initialSession, startTransfer })
+    document.documentElement.classList.add('ca-standalone')
+    document.body.classList.replace('workspace', 'viewer')
+    document.title = 'Chat Archive · Candy Chat Saver'
+    ui.preparation.hidden = true
+    ui.viewer.hidden = false
+    ui.viewer.focus()
+    clearUrl()
+    capture = undefined
+  } catch {
+    say('Chat Archive could not open this copy. You can still download the ZIP.')
+    ui['open-archive'].disabled = false
+    ui['minx-import'].disabled = false
+  } finally {
+    openingArchive = false
+  }
 }
 
 async function inject(func, args = []) {
@@ -200,7 +234,8 @@ async function build(data, signal) {
   const origins = budgetReached ? [] : await missingPhotoPermissions(unresolvedOrigins, permission => chrome.permissions.contains(permission)).catch(() => [])
   signal.throwIfAborted()
   clearUrl()
-  resultUrl = URL.createObjectURL(packed.blob)
+  preparedArchive = packed.blob
+  resultUrl = URL.createObjectURL(preparedArchive)
   ui.download.href = resultUrl
   ui.messages.textContent = packed.messageCount.toLocaleString()
   ui.photos.textContent = packed.photoCount.toLocaleString()
@@ -208,7 +243,8 @@ async function build(data, signal) {
   ui.heading.textContent = 'Your archive is ready'
   ui.intro.hidden = true
   ui.result.hidden = false
-  say('The ZIP is prepared. Choose Download archive to keep it.')
+  ui['minx-offer'].hidden = !minxImportLive || !data.solo
+  say('Open Chat Archive to read this chat, or download the ZIP to keep a copy.')
   const notes = []
   if (data.diagnostics?.skippedRows) notes.push(data.diagnostics.skippedRows.toLocaleString() + ' unsupported message rows were skipped.')
   if (historyReport && historyReport.loadedCount !== packed.messageCount) {
@@ -216,7 +252,7 @@ async function build(data, signal) {
   }
   if (snapshots) notes.push(snapshots.toLocaleString() + (snapshots === 1 ? ' image was' : ' images were') + ' saved from visible pixels as PNG.')
   if (budgetReached) notes.push('Photo requests stopped at the 64 MiB network limit.')
-  if (packed.missingCount) notes.push('Missing photos remain marked in the conversation.')
+  if (packed.missingCount) notes.push('Some photo files couldn’t be saved. You can add them in Chat Archive or prepare a new archive once the photos are visible in Candy.ai.')
   warn(notes.join(' '))
   showPhotoRetry(origins)
   if (!origins.length) capture = undefined
@@ -241,7 +277,9 @@ function explain(error) {
 }
 
 async function run(loadOlder) {
-  if (controller) return
+  if (controller || openingArchive || !ui.viewer.hidden) return
+  ui['open-archive'].disabled = true
+  ui['minx-import'].disabled = true
   const current = new AbortController()
   controller = current
   ui.cancel.hidden = false
@@ -279,6 +317,8 @@ async function run(loadOlder) {
     } else fail(explain(error), retryableChatErrors.has(error?.message))
   } finally {
     controller = undefined
+    ui['open-archive'].disabled = false
+    ui['minx-import'].disabled = false
     ui.cancel.hidden = true
   }
 }
@@ -306,7 +346,7 @@ async function workspace() {
   ui.partial.addEventListener('click', () => { ui.cancel.disabled = false; void run(false) })
   ui.retry.addEventListener('click', () => { void run(false) })
   ui.cdn.addEventListener('click', async () => {
-    if (!retryOrigins.length) return
+    if (!retryOrigins.length || openingArchive) return
     ui.cdn.disabled = true
     try {
       if (await chrome.permissions.request({ origins: retryOrigins.map(origin => origin + '/*') })) {
@@ -316,6 +356,11 @@ async function workspace() {
     } catch { warn('The browser could not grant photo access. You can download the prepared archive.') }
     finally { ui.cdn.disabled = false }
   })
+  ui['open-archive'].addEventListener('click', () => { void openPreparedArchive() })
+  if (minxImportLive) {
+    ui['minx-reward'].textContent = minxImportOffer
+    ui['minx-import'].addEventListener('click', () => { void openPreparedArchive(true) })
+  }
   ui.download.addEventListener('click', () => { say('Download started. Select Open Chat Archive to read the ZIP.') })
   await run(params.get('older') === '1')
 }

@@ -8,9 +8,12 @@ const project = fileURLToPath(new URL('../', import.meta.url))
 
 // Keep this list aligned with the files bundled or copied by build-extension.mjs.
 const packageInputs = [
-  'extension', ':(glob)src/archive/**/*.ts', 'src/sources/types.ts',
+  'extension', 'src',
   'scripts/build-extension.mjs', 'scripts/chrome-store-version.mjs',
-  'public/brand/runtime-licenses.txt', 'LICENSE', 'package.json', 'package-lock.json',
+  'public/brand/logo.svg', 'public/brand/hero.webp', 'public/brand/dm-sans.woff2', 'public/brand/bodoni-moda-italic.woff2',
+  'public/brand/DM-Sans-OFL.txt', 'public/brand/Bodoni-Moda-OFL.txt',
+  'public/brand/runtime-licenses.txt', 'LICENSE', 'package.json', 'package-lock.json', 'tsconfig.json',
+  ':(exclude)src/main.tsx',
   ':(exclude,glob)**/*.test.*', ':(exclude,glob)**/*.spec.*', ':(exclude,glob)**/*.md',
   ':(exclude,glob)**/tests/**', ':(exclude,glob)**/__tests__/**',
   ':(exclude,glob)**/fixtures/**', ':(exclude,glob)**/docs/**',

@@ -16,6 +16,7 @@ jobs:
       contents: read
     env:
       CWS_RELEASE_BUILD: '1'
+      VITE_MINX_IMPORT_LIVE: ${{ vars.VITE_MINX_IMPORT_LIVE }}
       TZ: UTC
     outputs:
       configured: ${{ steps.configuration.outputs.configured }}

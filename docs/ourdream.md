@@ -9,6 +9,10 @@ You can paste a conversation you copied yourself or open the TXT file produced b
 3. Compare the preview with your conversation, especially the first and last messages and any changes of speaker. Attach any local photo files to their corresponding messages.
 4. Download the archive to keep a local copy. To continue a one-to-one conversation in Minx, review the participant names and confirm that it was one-to-one.
 
+## Continue the chat on Minx
+
+When account import is available, get **100 free credits** after your first successful chat import, once per Minx account. Choose **Continue on Minx**, review the messages and photos you want to bring and save the Minx transfer. Minx shows any import fee before you choose to send your selection.
+
 ## Open a third-party exporter TXT
 
 If you already have `ourdream_chat_export.txt`, select **Open chat export** in Chat Archive and choose the file.

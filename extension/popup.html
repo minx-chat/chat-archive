@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="./popup.css"/>
   </head>
   <body>
-    <main class="panel">
+    <main class="panel" id="preparation">
       <header><img src="./icons/minx-48.png" alt="" width="28" height="28"/><strong>Candy Chat Saver</strong></header>
       <h1 id="heading" tabindex="-1">Save a Candy.ai chat</h1>
       <p id="intro">Open the conversation you want to keep. Scroll up in Candy.ai to load earlier messages.</p>
@@ -31,15 +31,20 @@
           <div><dt>Missing photos</dt><dd id="missing"></dd></div>
         </dl>
         <div class="archive-actions">
-          <a class="primary" id="download" download="candy-chat.chatarchive.zip">Download archive</a>
-          <a href="https://minx-chat.github.io/chat-archive/" target="_blank" rel="noopener noreferrer" aria-describedby="archive-help">Open Chat Archive</a>
+          <button class="primary" id="open-archive" type="button" aria-describedby="archive-help">Open Chat Archive</button>
+          <a id="download" download="candy-chat.chatarchive.zip">Download archive</a>
         </div>
-        <p class="help" id="archive-help">After downloading, choose <strong>Open saved archive</strong> in Chat Archive and select the ZIP to read it or add missing photos.</p>
+        <p class="help" id="archive-help">Read this chat and add any missing photos in this tab. Download the ZIP when you want to keep a copy.</p>
+        <section class="minx-offer" id="minx-offer" aria-label="Minx import offer" hidden>
+          <p id="minx-reward"></p>
+          <button id="minx-import" type="button" aria-describedby="minx-reward">Import to Minx</button>
+        </section>
       </section>
       <button id="cdn" hidden type="button" aria-describedby="cdn-help">Try missing photos again</button>
       <p id="cdn-help" hidden class="help"></p>
       <footer>Created locally on this device</footer>
     </main>
+    <div id="viewer" aria-label="Chat Archive" role="region" tabindex="-1" hidden></div>
     <script type="module" src="./popup.js"></script>
   </body>
 </html>

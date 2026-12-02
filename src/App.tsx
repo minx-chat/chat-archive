@@ -6,6 +6,7 @@ import Timeline, { countMissingPhotos } from './Timeline'
 import TransferPanel, { TransferPreview } from './TransferPanel'
 import { FileGuide, Icon, Modal } from './ViewerChrome'
 import PasteChat, { canConfirmSpeakers, ConfirmSpeakers, type CopyEntry } from './PasteChat'
+import { minxImportLive, minxImportOffer, minxImportUrl } from './minx-import'
 import './styles.css'
 
 type TransferBundle = Awaited<ReturnType<typeof openTransfer>>
@@ -20,6 +21,8 @@ type SavePicker = (options: {
 export interface AppProps {
   onTransfer?: (bundle: TransferBundle) => void | Promise<void>
   assetBase?: string
+  initialSession?: Session
+  startTransfer?: boolean
 }
 
 const inputs: Record<FileKind, { label: string; accept: string }> = {
@@ -86,17 +89,17 @@ function CardSummary({ card, files }: { card: Card; files: readonly File[] }) {
   )
 }
 
-function App({ onTransfer, assetBase = './brand/' }: AppProps) {
-  const [session, setSession] = useState<Session | null>(null)
+function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer }: AppProps) {
+  const [session, setSession] = useState<Session | null>(initialSession ?? null)
   const [externalTransfer, setExternalTransfer] = useState<TransferBundle | null>(null)
   const [copyEntry, setCopyEntry] = useState<CopyEntry | null>(null)
-  const [screen, setScreen] = useState<Screen>('read')
+  const [screen, setScreen] = useState<Screen>(startTransfer && initialSession?.chat.solo ? 'transfer' : 'read')
   const [dialog, setDialog] = useState<'about' | 'clear' | 'card' | null>(null)
   const [pendingCard, setPendingCard] = useState<{ file: File; card: Card } | null>(null)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState('')
   const [canCancel, setCanCancel] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(initialSession && !startTransfer ? 'Select Save archive to keep a ZIP of this chat and any photos you add.' : '')
   const [error, setError] = useState('')
   const [savedBlob, setSavedBlob] = useState<Blob | null>(null)
   const savedUrl = useDownload(savedBlob)
@@ -265,6 +268,7 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
   }
 
   const isHome = !session && !externalTransfer && !copyEntry
+  const showMinxOffer = minxImportLive && !onTransfer
   return (
     <div className="ca-app" ref={top}>
       <div className="ca-shell">
@@ -387,6 +391,14 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
                   <Icon name="lock" size={15} />
                   <span>Your files stay in this tab until you save them.</span>
                 </div>
+                {showMinxOffer && (
+                  <div className="ca-import-offer">
+                    <p>{minxImportOffer}</p>
+                    <a className="ca-inline-action" href={minxImportUrl} target="_blank" rel="noopener noreferrer">
+                      Import to Minx <Icon name="arrow" size={16} />
+                    </a>
+                  </div>
+                )}
                 {onTransfer && (
                   <button
                     type="button"
@@ -434,15 +446,15 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
               <div className="ca-row-actions">
                 <button
                   type="button"
-                  className="ca-btn"
+                  className={showMinxOffer && session.chat.solo ? 'ca-btn ca-btn-primary' : 'ca-btn'}
                   onClick={() => go('transfer')}
                   disabled={!session.chat.solo || !!busy}
                 >
-                  Continue on Minx <Icon name="arrow" size={16} />
+                  {showMinxOffer ? 'Import to Minx' : 'Continue on Minx'} <Icon name="arrow" size={16} />
                 </button>
                 <button
                   type="button"
-                  className="ca-btn ca-btn-primary"
+                  className={showMinxOffer && session.chat.solo ? 'ca-btn' : 'ca-btn ca-btn-primary'}
                   disabled={!!busy}
                   onClick={() => go('save')}
                 >
@@ -451,6 +463,9 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
                 </button>
               </div>
             </header>
+            {showMinxOffer && session.chat.solo && (
+              <aside className="ca-import-offer" aria-label="Minx import offer"><p>{minxImportOffer}</p></aside>
+            )}
             {canConfirmSpeakers(session) ? (
               <ConfirmSpeakers session={session} onChange={update} />
             ) : (
@@ -610,6 +625,14 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
                 )}
               </section>
             </div>
+            {showMinxOffer && session.chat.solo && (
+              <aside className="ca-import-offer" aria-label="Minx import offer">
+                <p>{minxImportOffer}</p>
+                <button type="button" className="ca-inline-action" disabled={!!busy} onClick={() => go('transfer')}>
+                  Import to Minx <Icon name="arrow" size={16} />
+                </button>
+              </aside>
+            )}
           </main>
         )}
         <footer className="ca-footer">

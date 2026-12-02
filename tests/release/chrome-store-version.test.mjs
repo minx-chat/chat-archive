@@ -39,7 +39,7 @@ test('counts first-parent package revisions within the current semantic base', (
   assert.equal(repo.version(), '0.3.0', 'pending base bump can be built locally')
   repo.commit('New release base')
   assert.equal(repo.version(), '0.3.0')
-  for (const path of ['public/candy-chat-saver/index.html', 'public/candy-chat-saver/install.css', 'src/App.tsx', 'store/screenshots/example.png', 'docs/release.md', 'extension/photo.test.ts', 'extension/nested/test-helper.spec.js', 'src/archive/portable.test.ts', 'tests/release/check.mjs']) repo.write(path, 'test')
+  for (const path of ['public/candy-chat-saver/index.html', 'public/candy-chat-saver/install.css', 'src/main.tsx', 'store/screenshots/example.png', 'docs/release.md', 'extension/photo.test.ts', 'extension/nested/test-helper.spec.js', 'src/archive/portable.test.ts', 'tests/release/check.mjs']) repo.write(path, 'test')
   repo.commit('Landing, screenshots, docs and tests')
   assert.equal(repo.version(), '0.3.0')
   repo.manifest('0.3.0', { minimum_chrome_version: '139' })
@@ -48,7 +48,12 @@ test('counts first-parent package revisions within the current semantic base', (
   repo.write(manifestPath, '{\n  "version": "0.3.0",\n  "manifest_version": 3,\n  "minimum_chrome_version": "139"\n}\n')
   repo.commit('Reformat manifest')
   assert.equal(repo.version(), '0.3.0.2')
-  const inputs = ['extension/popup.js', 'src/archive/portable.ts', 'public/brand/runtime-licenses.txt', 'LICENSE', 'package.json', 'package-lock.json', 'scripts/build-extension.mjs', 'scripts/chrome-store-version.mjs']
+  const inputs = [
+    'extension/popup.js', 'src/archive/portable.ts', 'src/App.tsx', 'src/sources/source-worker.ts', 'src/styles.css',
+    'public/brand/logo.svg', 'public/brand/hero.webp', 'public/brand/dm-sans.woff2', 'public/brand/bodoni-moda-italic.woff2',
+    'public/brand/runtime-licenses.txt', 'LICENSE', 'package.json', 'package-lock.json', 'tsconfig.json',
+    'scripts/build-extension.mjs', 'scripts/chrome-store-version.mjs',
+  ]
   for (const [index, path] of inputs.entries()) {
     repo.write(path, 'changed')
     repo.commit('Update ' + path)
@@ -131,10 +136,10 @@ test('enforces the Chrome numeric limits and the tracked three-part base', () =>
   for (const revision of [65536, -1, 1.5, NaN]) assert.throws(() => formatChromeVersion('0.3.0', revision))
 })
 
-test('CLI, packaged and unpacked versions agree with reproducible ZIPs across checkout line endings and timezones', (t) => {
+test('the tested ZIP is reproducible across checkout line endings and timezones', (t) => {
   const repo = repository(t)
   const project = fileURLToPath(new URL('../../', import.meta.url))
-  for (const path of ['extension', 'src/archive', 'src/sources/types.ts', 'scripts/build-extension.mjs', 'scripts/chrome-store-version.mjs', 'public/brand/runtime-licenses.txt', 'package.json', 'LICENSE', '.gitignore']) {
+  for (const path of ['extension', 'src', 'scripts/build-extension.mjs', 'scripts/chrome-store-version.mjs', 'public/brand', 'package.json', 'tsconfig.json', 'LICENSE', '.gitignore']) {
     mkdirSync(dirname(join(repo.dir, path)), { recursive: true })
     cpSync(join(project, path), join(repo.dir, path), { recursive: true })
   }
@@ -149,11 +154,22 @@ test('CLI, packaged and unpacked versions agree with reproducible ZIPs across ch
   const builds = []
   for (const [eol, zone] of [['\n', 'America/Chicago'], ['\r\n', 'Pacific/Auckland']]) {
     repo.write('extension/popup.html', html.replace(/\r?\n/g, eol))
-    execFileSync(process.execPath, ['scripts/build-extension.mjs'], { cwd: repo.dir, env: { ...process.env, CWS_RELEASE_BUILD: '1', TZ: zone } })
+    execFileSync(process.execPath, ['scripts/build-extension.mjs'], {
+      cwd: repo.dir,
+      env: { ...process.env, CWS_RELEASE_BUILD: '1', TZ: zone, VITE_MINX_IMPORT_LIVE: 'true' },
+    })
     const zip = readFileSync(join(repo.dir, 'dist/candy-chat-saver.zip'))
-    const packed = Buffer.from(unzipSync(zip)['manifest.json'])
+    const files = unzipSync(zip)
+    const packed = Buffer.from(files['manifest.json'])
     assert.deepEqual(packed, readFileSync(join(repo.dir, 'dist-extension/manifest.json')))
     assert.equal(JSON.parse(packed).version, version)
+    for (const asset of ['brand/logo.svg', 'brand/hero.webp', 'brand/DM-Sans-OFL.txt', 'brand/Bodoni-Moda-OFL.txt']) {
+      assert.ok(files[asset], asset + ' is bundled locally')
+      assert.ok(Buffer.from(files[asset]).equals(readFileSync(join(repo.dir, 'public', asset))), asset + ' matches the checked-in copy')
+    }
+    const builtAssetNames = Object.keys(files)
+    assert.ok(builtAssetNames.some(name => /^assets\/dm-sans-[^/]+\.woff2$/.test(name)))
+    assert.ok(builtAssetNames.some(name => /^assets\/bodoni-moda-italic-[^/]+\.woff2$/.test(name)))
     builds.push(zip)
   }
   assert.deepEqual(builds[0], builds[1])
