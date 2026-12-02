@@ -377,14 +377,15 @@ export function TransferPreview({ transfer, onBack, onTransfer, omissions }: Pre
         </div>}
         <p>{onTransfer
           ? 'Continue to the Minx confirmation screen to see the cost and AI age-check details.'
-          : 'Save this file, then choose it on Minx. Minx shows the cost and asks for confirmation before sending your selection for an AI age check.'}</p>
+          : import.meta.env.VITE_MINX_IMPORT_LIVE === 'true' ? 'Save this file, then choose it on Minx. Minx shows the cost and asks for confirmation before sending your selection for an AI age check.' : 'Save a Minx transfer for the upcoming account importer. The selection stays on your device.'}</p>
         {error && <p role="alert" className="tr-warning">{error}</p>}
         {onTransfer
           ? <button type="button" className="ca-btn ca-btn-primary" disabled={submitting} onClick={continueToHost}>{submitting ? 'Opening confirmation…' : 'Continue to Minx confirmation'} <span aria-hidden="true">→</span></button>
           : url ? <a className="ca-btn ca-btn-primary" href={url} download="selected-chat.minx.zip" onClick={() => setStartedDownload(true)}>Save Minx transfer <span aria-hidden="true">↓</span></a>
             : error ? <button type="button" className="ca-btn" onClick={() => setAttempt(attempt + 1)}>Retry download</button>
               : <p role="status">Preparing download…</p>}
-        {startedDownload && !onTransfer && <div className="tr-handoff">
+        {startedDownload && !onTransfer && import.meta.env.VITE_MINX_IMPORT_LIVE !== 'true' && <p>Your transfer is ready to keep. Account import on Minx is coming soon.</p>}
+        {startedDownload && !onTransfer && import.meta.env.VITE_MINX_IMPORT_LIVE === 'true' && <div className="tr-handoff">
           <p role="status">Choose <strong>selected-chat.minx.zip</strong> from your downloads on Minx.</p>
           <a className="ca-btn" href="https://minx.chat/import" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open Minx import <span aria-hidden="true">↗</span></a>
         </div>}

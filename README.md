@@ -11,7 +11,7 @@ Open a character chat export, put missing photos back into the conversation, and
 1. Choose **Open chat export** and select a supported chat. To explore a fictional example, download the [sample SillyTavern chat](tests/fixtures/upstream/sillytavern-1.19.1-solo.jsonl).
 2. Click a missing-photo slot to attach a saved picture. If the export left no marker, use the message menu to add a photo after that message. You can replace pictures and leave gaps.
 3. Save a **portable archive** and reopen it to check the result. The ZIP includes original inputs, your repaired timeline and pictures. It is unencrypted. Keep it somewhere private.
-4. To move a selection to Minx, review the exact messages, photos and continuity note, then save a separate Minx transfer. Minx account import requires the service to be enabled for your account. The standalone viewer sends nothing to Minx.
+4. To move a selection to Minx, review the exact messages, photos and continuity note, then save a separate Minx transfer. Account import is awaiting activation on Minx. A verified deployment can enable its first-party handoff link at build time with `VITE_MINX_IMPORT_LIVE=true`. The standalone viewer sends nothing to Minx.
 
 ![A fictional conversation with a restored photo and its alternative reply](docs/repaired-conversation.png)
 
