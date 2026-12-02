@@ -159,7 +159,8 @@ export async function readRenderedCandyPhoto(value) {
                   x >= area.left && x < area.right && y >= area.top && y < area.bottom) exposed = false
             }
           }
-          if (!exposed || node === image) continue
+          // A display:contents wrapper has no overflow box to test.
+          if (!exposed || node === image || style.display === 'contents') continue
           const bounds = node.getBoundingClientRect()
           if (style.overflowX !== 'visible' && (rect.left < bounds.left || rect.right > bounds.right)) exposed = false
           if (style.overflowY !== 'visible' && (rect.top < bounds.top || rect.bottom > bounds.bottom)) exposed = false

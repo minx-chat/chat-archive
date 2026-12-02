@@ -10,7 +10,7 @@ test('reads an exposed photo and rejects covered or locked pixels on the image o
     const chat = 'https://candy.ai/synthetic-chat'
     const photo = 'https://candy.ai/synthetic-photo.png'
     const raster = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1])
-    const body = '<main id="messages-list"><article class="user-response" id="message_id_7"><div class="premium-photo relative"><img src="/synthetic-photo.png"></div></article></main>'
+    const body = '<div id="chat-layout" style="display:contents;overflow:hidden"><main id="messages-list"><article class="user-response" id="message_id_7"><div class="premium-photo relative"><img src="/synthetic-photo.png"></div></article></main></div>'
     await page.route('**/*', route => {
       if (route.request().url() === chat) return route.fulfill({ contentType: 'text/html', body })
       if (route.request().url() === photo) return route.fulfill({ contentType: 'image/png', body: Buffer.from(raster, 'base64') })
@@ -19,7 +19,11 @@ test('reads an exposed photo and rejects covered or locked pixels on the image o
     await page.goto(chat)
     await page.locator('img').evaluate(image => image.decode())
     assert.equal((await page.evaluate(readRenderedCandyPhoto, photo))?.mime, 'image/png')
-    for (const selector of ['img', '.premium-photo', 'article', 'main']) {
+    const layout = page.locator('#chat-layout')
+    await layout.evaluate(el => { el.style.display = 'block'; el.style.height = '0' })
+    assert.equal(await page.evaluate(readRenderedCandyPhoto, photo), null)
+    await layout.evaluate(el => { el.style.display = 'contents'; el.style.removeProperty('height') })
+    for (const selector of ['img', '.premium-photo', 'article', 'main', '#chat-layout']) {
       const node = page.locator(selector)
       await node.evaluate(element => element.classList.add('covered'))
       assert.equal((await page.evaluate(readRenderedCandyPhoto, photo))?.mime, undefined, 'covered ' + selector)

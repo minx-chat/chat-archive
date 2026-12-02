@@ -56,7 +56,8 @@ export async function captureCandyChat(verifyUrl) {
       const style = styleOf(parent)
       if (Number(style.opacity) < 0.1 || style.contentVisibility === 'hidden' ||
           style.clip !== 'auto' || style.clipPath === 'inset(50%)') return false
-      if (style.overflowY === 'hidden' && parent.getBoundingClientRect().height === 0) return false
+      // A display:contents wrapper has no box and cannot clip its descendants by overflow.
+      if (style.display !== 'contents' && style.overflowY === 'hidden' && parent.getBoundingClientRect().height === 0) return false
     }
     return true
   }

@@ -140,6 +140,28 @@ test('distinguishes an unrendered chat, an empty chat and unsupported message ro
   })
 })
 
+test('captures visible messages through a boxless wrapper and rejects a real overflow clip', async () => {
+  await inPage(async page => {
+    await page.setContent(`
+      <div id="chat-layout" style="display:contents;overflow:hidden">
+        <main id="messages">
+          <div id="messages-list">
+            <article id="message_id_1" class="user-response"><p>Visible conversation.</p></article>
+            <article id="message_id_2" class="user-response" hidden><p>Hidden message.</p></article>
+            <article id="message_id_3" class="user-response" data-locked="true"><p>Locked message.</p></article>
+          </div>
+        </main>
+      </div>`)
+    const layout = page.locator('#chat-layout')
+    assert.equal(await layout.evaluate(el => el.getClientRects().length), 0)
+    assert.deepEqual((await page.evaluate(captureCandyChat)).turns.map(turn => turn.text), ['Visible conversation.'])
+
+    await layout.evaluate(el => { el.style.display = 'block'; el.style.height = '0' })
+    assert.equal(await layout.evaluate(el => el.getClientRects().length), 1)
+    assert.deepEqual((await page.evaluate(captureCandyChat)).turns, [])
+  })
+})
+
 test('reads Lifelike dialogue only inside each direct message anchor', async () => {
   await inPage(async page => {
     await page.setContent(`
