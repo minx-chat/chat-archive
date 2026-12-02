@@ -1,7 +1,7 @@
 
 const scope = self.registration.scope;
 const prefix = 'minx-archive-shell:' + scope + ':';
-const key = prefix + "archive-620a77bc6f6dc608";
+const key = prefix + "archive-f3ef77a1e6326fd6";
 const urls = ["assets/App-35fWVtEK.css","assets/App-xt-ZUmJi.js","assets/archive.js","assets/embed.js","brand/Bodoni-Moda-OFL.txt","brand/DM-Sans-OFL.txt","brand/README.md","brand/bodoni-moda-italic.woff2","brand/dm-sans.woff2","brand/hero.webp","brand/logo.svg","brand/runtime-licenses.txt","candy-chat-saver/index.html","candy-chat-saver/install.css","index.html"].map(path => new URL(path, scope).href);
 const home = new URL('index.html', scope).href;
 self.addEventListener('install', event => event.waitUntil(caches.open(key).then(cache => cache.addAll(urls)).then(() => self.skipWaiting())));
