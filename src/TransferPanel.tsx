@@ -165,11 +165,13 @@ export default function TransferPanel({ session, card, draft, onBack, onTransfer
     return matchesFilename || !sourceTitle ? 'Imported conversation' : chat.title
   })
   const [recap, setRecap] = useState(draft?.recap ?? '')
+  const [optionalOpen, setOptionalOpen] = useState(() => Boolean(persona || recap))
   const [page, setPage] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [review, setReview] = useState<ReviewedTransfer | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  const selectionSummary = useRef<HTMLElement>(null)
   const formId = useId()
   const eligible = useMemo(() => chat.turns.filter((turn) => !turn.hidden && (turn.role === 'user' || turn.role === 'assistant')), [chat.turns])
   const byTurn = useMemo(() => {
@@ -257,12 +259,15 @@ export default function TransferPanel({ session, card, draft, onBack, onTransfer
   if (review) return <TransferPreview transfer={review} omissions={{
     ...inventory, messages: inventory.messages - review.manifest.thread.messages.length,
     photos: inventory.photos - review.manifest.photos.length
-  }} onBack={() => setReview(null)} onTransfer={onTransfer} openTransferInMinx={openTransferInMinx} />
-  return <section className="ca-transfer">
+  }} onBack={() => {
+    if (persona || recap) setOptionalOpen(true)
+    setReview(null)
+  }} onTransfer={onTransfer} openTransferInMinx={openTransferInMinx} />
+  return <section className="ca-transfer tr-selection-page">
     <button type="button" className="tr-back" disabled={busy} onClick={backToArchive}><span aria-hidden="true">←</span> Back to archive</button>
     <div className="tr-header">
       <h1 tabIndex={-1} ref={heading}>{!onTransfer && minxImportLive ? 'Import to Minx' : 'Continue on Minx'}</h1>
-      <p>Choose the conversation history you want to bring. You’ll review your selection here before continuing.</p>
+      <p>Choose what to bring, then review your selection here.</p>
       {!onTransfer && minxImportLive && <p className="tr-credit-offer">{minxImportOffer}</p>}
     </div>
     {!chat.solo ? <p className="tr-warning" role="status">Minx accepts an export with one user and one character. You can keep this conversation in a private archive.</p> :
@@ -270,30 +275,40 @@ export default function TransferPanel({ session, card, draft, onBack, onTransfer
         <form className="tr-section tr-character-fields" id={formId} onSubmit={prepare}>
           <fieldset className="tr-fields" disabled={busy}>
             <h2>Character &amp; conversation</h2>
-            <p className="tr-copy">Minx accepts fictional characters ages 20–120. On Minx, you can confirm an AI age check of the selected dialogue and pictures.</p>
+            <p className="tr-copy">Use a fictional character aged 20–120. Minx runs an AI age check after you confirm.</p>
             <div className="tr-two tr-profile-fields">
               <label className="tr-field">Character name<input value={name} maxLength={32} required onChange={(e) => setName(e.target.value)} /></label>
               <label className="tr-field">Character age<input type="number" min={20} max={120} step={1} required placeholder="20–120" value={age} onChange={(e) => setAge(e.target.value)} /></label>
             </div>
-            <label className="tr-field">Persona <small>Optional</small><textarea maxLength={600} rows={3} value={persona} onChange={(e) => setPersona(e.target.value)} /></label>
             <label className="tr-field">Conversation title<input maxLength={120} required value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-            <label className="tr-field">Continuity note <small>Optional</small>
-              <textarea rows={3} maxLength={1800} placeholder="What should the character remember?" value={recap} onChange={(e) => setRecap(e.target.value)} />
-            </label>
+            <details className="tr-extras" open={optionalOpen} onToggle={(event) => setOptionalOpen(event.currentTarget.open)}>
+              <summary>Optional description and continuity note</summary>
+              <div className="tr-extra-fields">
+                <label className="tr-field">Character description
+                  <textarea maxLength={600} rows={3} value={persona} onChange={(e) => setPersona(e.target.value)} />
+                </label>
+                <label className="tr-field">Continuity note
+                  <textarea rows={3} maxLength={1800} placeholder="What should the character remember?" value={recap} onChange={(e) => setRecap(e.target.value)} />
+                </label>
+              </div>
+            </details>
           </fieldset>
         </form>
         <section className="tr-section tr-message-tools">
           <fieldset className="tr-fields" disabled={busy}>
             <h2>Messages &amp; photos</h2>
-            <p className="tr-copy">Choose a message to enable its photos. Each photo has its own checkbox.</p>
+            <p className="tr-copy">Select a message to choose its photos.</p>
             <div className="tr-list-actions">
-              <button type="button" className="tr-text-button" onClick={() => addTurns(eligible.map((turn) => turn.id))}>Select all messages</button>
+              <button type="button" className="tr-text-button" onClick={() => {
+                addTurns(eligible.map((turn) => turn.id))
+                selectionSummary.current?.scrollIntoView({ block: 'nearest' })
+              }}>Select all messages</button>
               <button type="button" className="tr-text-button" disabled={!turnIds.size} onClick={() => { setTurns(new Set()); setPhotos(new Set()); setError('') }}>Clear selection</button>
             </div>
             {eligible.length > 0 && <RangePicker turns={eligible} add={addTurns} />}
           </fieldset>
         </section>
-        <aside className="tr-summary tr-selection-summary" aria-label="Your selection">
+        <aside className="tr-summary tr-selection-summary" aria-label="Your selection" ref={selectionSummary}>
           <h2 aria-hidden="true">Your selection</h2>
           <div className="tr-metrics" aria-live="polite"><div><b>{turnIds.size}</b><span>Messages</span></div><div><b>{photoIds.size}</b><span>Photos</span></div></div>
           {error && <p role="alert" className="tr-warning">{error}</p>}
@@ -426,7 +441,7 @@ export function TransferPreview({ transfer, onBack, onTransfer, openTransferInMi
           <h2>{manifest.character.name}</h2>
           <dl className="tr-metadata">
             <div><dt>Character age</dt><dd>{manifest.character.age}</dd></div>
-            <div><dt>Persona</dt><dd>{manifest.character.persona || <i>None included</i>}</dd></div>
+            <div><dt>Character description</dt><dd>{manifest.character.persona || <i>None included</i>}</dd></div>
             <div><dt>Conversation title</dt><dd>{manifest.thread.title}</dd></div>
             <div><dt>Continuity note</dt><dd>{manifest.recap || <i>None included</i>}</dd></div>
           </dl>

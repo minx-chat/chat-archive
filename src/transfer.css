@@ -51,7 +51,6 @@
 .ca-transfer .tr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .ca-transfer .tr-profile-fields { grid-template-columns: minmax(0, 1fr) minmax(6rem, 8rem); }
 .ca-transfer .tr-field { display: block; min-width: 0; margin: 0 0 1rem; font-size: .88rem; font-weight: 650; }
-.ca-transfer .tr-field small { color: var(--ca-muted, #d5bbc8); margin-left: .25rem; font-size: .8rem; font-weight: 400; }
 .ca-transfer .tr-field :is(input, textarea, select) {
   display: block; width: 100%; min-width: 0; margin: .38rem 0 0; border-radius: .55rem;
   border: 1px solid var(--ca-border, #583e4b); background: var(--ca-surface, #292027);
@@ -60,9 +59,11 @@
 .ca-transfer .tr-field textarea { resize: vertical; }
 .ca-transfer .tr-field :is(input, textarea)::placeholder { color: var(--ca-muted, #d5bbc8); opacity: .75; }
 .ca-transfer .tr-list-actions { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: .9rem; margin-bottom: .65rem; }
-.ca-transfer .tr-range { border: 1px solid var(--ca-border, #583e4b); border-radius: .65rem; margin-bottom: 1rem; }
-.ca-transfer .tr-range > summary { padding: .7rem .9rem; font-size: .9rem; font-weight: 600; }
+.ca-transfer :is(.tr-range, .tr-extras) { border: 1px solid var(--ca-border, #583e4b); border-radius: .65rem; }
+.ca-transfer :is(.tr-range, .tr-extras) > summary { padding: .7rem .9rem; font-size: .9rem; font-weight: 600; }
+.ca-transfer .tr-range { margin-bottom: 1rem; }
 .ca-transfer .tr-range-body { padding: .2rem .9rem 1rem; }
+.ca-transfer .tr-extra-fields { padding: .2rem .9rem 0; }
 .ca-transfer .tr-range-body > .tr-small { margin-left: .65rem; }
 .ca-transfer .tr-undated { font-size: .88rem; margin: .5rem 0 1rem; color: var(--ca-muted, #d5bbc8); }
 .ca-transfer .tr-undated > div { display: flex; justify-content: space-between; align-items: center; gap: .8rem; }
@@ -105,7 +106,12 @@
 .ca-transfer .tr-handoff { display: grid; gap: .55rem; }
 @media (max-width: 740px) {
   .ca-transfer .tr-layout { grid-template-columns: minmax(0, 1fr); }
+  .tr-selection-page .tr-header { padding: 1rem 0 1.15rem; }
   .ca-transfer .tr-selection-layout { grid-template-areas: "character" "tools" "summary" "choices"; }
+  .ca-transfer .tr-selection-layout .tr-section { padding-top: .85rem; }
+  .ca-transfer .tr-selection-layout h2 { margin-bottom: .65rem; }
+  .ca-transfer .tr-selection-layout .tr-field { margin-bottom: .75rem; }
+  .ca-transfer .tr-message-tools { margin-top: 1.2rem; }
   .ca-transfer .tr-preview-layout { grid-template-areas: "summary" "editor"; }
   .ca-transfer .tr-summary { position: static; }
   .ca-transfer .tr-selection-summary {
