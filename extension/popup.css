@@ -8,8 +8,8 @@ header { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 h1 { margin: 19px 0 9px; font-size: 30px; letter-spacing: -.055em; line-height: 1.06; }
 .workspace h1 { font-size: clamp(30px, 6vw, 45px); }
 p { margin: 9px 0 13px; color: #e2d2da; }
-button, a.primary { display: inline-flex; justify-content: center; align-items: center; min-height: 40px; padding: 9px 16px; background: #362630; color: #fff4f8; border: 1px solid #795e70; border-radius: 8px; font: 600 14px/1.4 system-ui, sans-serif; text-decoration: none; cursor: pointer; }
-button:hover:enabled, a.primary:hover { filter: brightness(1.08); }
+button, .archive-actions a { display: inline-flex; justify-content: center; align-items: center; min-height: 40px; padding: 9px 16px; background: #362630; color: #fff4f8; border: 1px solid #795e70; border-radius: 8px; font: 600 14px/1.4 system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+button:hover:enabled, .archive-actions a:hover { filter: brightness(1.08); }
 button.primary, a.primary { background: #ffb0ca; border-color: transparent; color: #2d1521; }
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #ffb0ca; outline-offset: 3px; }
@@ -22,5 +22,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-block: 1px solid #584550; padding: 15px 0; margin: 15px 0 20px; }
 dt { font-size: 12px; color: #d4bdca; }
 dd { margin: 0; font-size: 24px; font-weight: 600; }
+.archive-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 footer { margin-top: 20px; border-top: 1px solid #4e3b49; padding-top: 12px; }
 [hidden] { display: none !important; }

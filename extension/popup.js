@@ -316,7 +316,7 @@ async function workspace() {
     } catch { warn('The browser could not grant photo access. You can download the prepared archive.') }
     finally { ui.cdn.disabled = false }
   })
-  ui.download.addEventListener('click', () => { say('Download started. You can open the ZIP in Chat Archive to check it.') })
+  ui.download.addEventListener('click', () => { say('Download started. Select Open Chat Archive to read the ZIP.') })
   await run(params.get('older') === '1')
 }
 

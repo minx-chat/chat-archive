@@ -101,7 +101,8 @@ async function run(imageOrigin) {
       context.fillRect(0, 0, canvas.width, canvas.height)
       return canvas.toDataURL('image/png').split(',')[1]
     }), 'base64')
-    const logs = [], sourceReads = []
+    const logs = [], sourceReads = [], viewerReferers = []
+    const viewerUrl = 'https://minx-chat.github.io/chat-archive/'
     let disallowedCount = 0, sentCredential = false
     let captureStarted = false
     browserContext.on('console', message => logs.push(message.text()))
@@ -112,6 +113,10 @@ async function run(imageOrigin) {
     await browserContext.route(/^https?:/, async route => {
       const url = new URL(route.request().url())
       if (url.origin === viewerOrigin) return route.continue()
+      if (url.href === viewerUrl) {
+        viewerReferers.push((await route.request().allHeaders()).referer ?? null)
+        return route.fulfill({ contentType: 'text/html', body: '<title>Chat Archive test viewer</title>' })
+      }
       if (url.href === candyUrl && !captureStarted) return route.fulfill({ contentType: 'text/html;charset=utf-8', body: html })
       const name = url.pathname.slice(assetPath.length)
       const expectedOrigin = name === 'lantern-sketch.png' ? imageOrigin : sourceOrigin
@@ -144,6 +149,16 @@ async function run(imageOrigin) {
     assert.equal(visiblePixels, imageOrigin === sourceOrigin, 'The preparation notice must describe the recovery path used')
     const downloadedPath = await downloadArchive(prep)
     await inspectDownload(await readFile(downloadedPath), photo, excludedPhoto, prep, visiblePixels)
+    await expect(prep.getByRole('status')).toContainText('Select Open Chat Archive')
+    assert.deepEqual(viewerReferers, [], 'Downloading an archive does not open the viewer')
+    const openViewer = prep.getByRole('link', { name: 'Open Chat Archive', exact: true })
+    await expect(openViewer).toBeVisible()
+    const [viewerTab] = await Promise.all([browserContext.waitForEvent('page'), openViewer.click()])
+    await viewerTab.waitForURL(viewerUrl)
+    await expect(viewerTab).toHaveTitle('Chat Archive test viewer')
+    assert.deepEqual(viewerReferers, [null], 'The viewer request does not reveal the archive preparation URL')
+    await expect(downloadLink).toBeVisible()
+    await viewerTab.close()
     const readerPage = await openOffline(downloadedPath)
     const turns = readerPage.getByRole('article', { name: /^Message \d+ from / })
     await expect(turns).toHaveCount(4)
