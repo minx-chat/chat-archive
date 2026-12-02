@@ -13,9 +13,15 @@ Open a character chat export, put missing photos back into the conversation, and
 ### Open and repair a conversation
 
 1. Choose **Open chat export** if you have one of the files listed below. If you copied text from Candy.ai or OurDream, choose the service by name, paste the conversation or open a plain text file, then check who said each message. You can also enter messages manually. [Try a fictional SillyTavern chat](tests/fixtures/upstream/sillytavern-1.19.1-solo.jsonl)
-2. Click a missing-photo slot to attach a saved picture. If the export left no marker, use the message menu to add a photo after that message. You can replace pictures and leave gaps.
+2. Click a missing-photo slot to attach a saved picture. If the export left no marker, use **Add photo here** on the message. You can replace pictures and leave gaps.
 3. Save a **portable archive** and reopen it to check the result. The ZIP includes original inputs, your repaired timeline and pictures. It is unencrypted. Keep it somewhere private.
-4. When Minx imports are available, choose **Import to Minx** to review the messages, photos and continuity note you want to bring. Save the separate Minx transfer, then open it on Minx when account import is available. Minx shows any import fee before you choose **Import and check**. Your selection stays on your device until that step.
+
+### Import to Minx
+
+- From a chat open in Candy Chat Saver or Chat Archive, choose **Import to Minx**, pick what to bring, and select **Review selection**. Choose **Save and open Minx**, then **Choose transfer file** and pick `selected-chat.minx.zip` from Downloads. To keep the selection for later, choose **Save Minx transfer only**.
+- If you have an original export, choose **Open chat export** on Minx, then **Continue on Minx** to review what to bring. You only need to choose the file once. [Open an export on Minx](https://minx.chat/import)
+
+When your selection is ready on Minx, choose **Continue to Minx confirmation** and review the AI age check and any import fee. Your chat stays on your device until you confirm with **Import and check**.
 
 ![A fictional conversation with a restored photo and its alternative reply](docs/repaired-conversation.png)
 
