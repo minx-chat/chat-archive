@@ -3,7 +3,7 @@
   "$id": "urn:minx-chat-archive:portable:v1",
   "title": "Portable chat archive v1",
   "description": "manifest.json in a .chatarchive.zip. Original file bytes are stored at originals/<opaque-id> and attached photo bytes at media/<sha256>.",
-  "$comment": "Verify that all declared files exist with matching sizes and hashes and no extra ZIP entries. Require unique turn, reference, placement and original-path identifiers in their collections. Each placement belongs to its named turn, its selected variant when applicable, and (for replacements) its source photo reference. Unresolved source refs have no placement. Validate span bounds before using a span for text projection.",
+  "$comment": "Verify that all declared files exist with matching sizes and hashes and no extra ZIP entries. When chat.adapterId is present, chat.sourceId must match the SHA-256 of an original file, including exact copied text bytes. Require unique turn, reference, placement and original-path identifiers in their collections. Each placement belongs to its named turn, its selected variant when applicable, and (for replacements) its source photo reference. Unresolved source refs have no placement. Validate span bounds before using a span for text projection.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "version", "chat", "originals", "placements"],
@@ -51,11 +51,18 @@
     },
     "chat": {
       "type": "object", "additionalProperties": false, "required": ["title", "source", "turns", "warnings", "solo"],
+      "if": { "required": ["adapterId"] },
+      "then": {
+        "required": ["sourceId"],
+        "properties": { "sourceId": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$" } }
+      },
       "properties": {
         "title": { "type": "string" }, "source": { "type": "string" },
         "turns": { "type": "array", "items": { "$ref": "#/$defs/turn" } },
         "warnings": { "$ref": "#/$defs/strings" }, "solo": { "type": "boolean" },
-        "experimental": { "type": "boolean" }, "sourceId": { "type": "string" }, "adapterVersion": { "type": "string" },
+        "experimental": { "type": "boolean" }, "sourceId": { "type": "string" },
+        "adapterId": { "enum": ["sillytavern-jsonl", "berry-janitor-raw", "candy-turbo-text", "ourdream-generdio-txt", "candy-copied-text", "ourdream-copied-text", "manual-copied-text"] },
+        "adapterVersion": { "type": "string" },
         "ordering": { "enum": ["source", "chronological"] },
         "links": {
           "type": "array", "items": {

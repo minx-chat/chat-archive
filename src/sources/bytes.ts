@@ -34,3 +34,9 @@ export async function readBytes(file: Blob, limit: number, signal?: AbortSignal)
 export function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
+
+export async function sourceHash(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  if (!globalThis.crypto?.subtle) throw new SourceError('secure-context', 'Open the viewer using HTTPS or localhost to verify the original file.')
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
+}

@@ -38,6 +38,7 @@ export interface Chat {
   solo: boolean
   experimental?: boolean
   sourceId?: string
+  adapterId?: SourceId | 'candy-copied-text' | 'ourdream-copied-text' | 'manual-copied-text'
   adapterVersion?: string
   ordering?: 'source' | 'chronological'
   links?: { label: string; kind: 'checkpoint' | 'parent'; turnId?: string }[]
@@ -49,7 +50,7 @@ export interface CharacterSummary {
   persona: string
 }
 
-export type SourceId = 'sillytavern-jsonl' | 'berry-janitor-raw'
+export type SourceId = 'sillytavern-jsonl' | 'berry-janitor-raw' | 'candy-turbo-text' | 'ourdream-generdio-txt'
 export type Detection =
   | { kind: 'chat'; adapter: SourceId; experimental: boolean; instructions: string }
   | { kind: 'card' | 'zip' | 'unknown' | 'ambiguous'; instructions: string }

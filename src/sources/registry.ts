@@ -1,19 +1,23 @@
 import { isBerryExport, parseBerry } from './berry'
-import { checkAbort, readBytes, SourceError, TEXT_LIMIT } from './bytes'
+import { checkAbort, readBytes, sourceHash, SourceError, TEXT_LIMIT } from './bytes'
 import { parseCard } from './card'
+import { isCandyExport, parseCandy } from './candy'
+import { isOurDreamExport, parseOurDream } from './ourdream'
 import { isSillyTavernHeader, parseSillyTavern } from './sillytavern'
 import type { Chat, Detection, ImportIssue, ReadResult, SourceId } from './types'
 
 const exportSteps = {
   'sillytavern-jsonl': 'In SillyTavern, open Manage chat files and choose Export JSONL.',
   'berry-janitor-raw': 'In the Berry JanitorAI extension, choose Download Chat Archive (.json).',
+  'candy-turbo-text': 'In Candy.ai Chat Export — Turbo Stream Capture, choose Download .txt and keep the original filename.',
+  'ourdream-generdio-txt': 'In generdio’s OurDream Chat Exporter, save the labeled TXT file.',
 }
 const unknown: Detection = {
   kind: 'unknown',
-  instructions: `Choose a recognized local chat export. ${Object.values(exportSteps).join(' ')}`,
+  instructions: 'Choose a supported chat export. The file guide lists each exporter and its save steps.',
 }
 type Row = { value: unknown; line: number }
-type Source = { detection: Detection; rows?: Iterable<Row>; berry?: Record<string, unknown> }
+type Source = { detection: Detection; rows?: Iterable<Row>; berry?: Record<string, unknown>; copyText?: boolean }
 
 function chatFormat(adapter: SourceId): Detection {
   return { kind: 'chat', adapter, experimental: true, instructions: exportSteps[adapter] }
@@ -53,8 +57,19 @@ function* withHeader(header: Row, messages: Generator<Row>) {
   yield* messages
 }
 
-function inspectText(raw: string): Source {
+function inspectText(raw: string, file: File): Source {
   if (!raw.trim()) throw new SourceError('empty', 'The selected chat export is empty.')
+  // UTF-8 decoding alone accepts many binary headers (and UTF-16 with zero bytes).
+  if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(raw) || /^(?:%PDF-|GIF8[79]a)/.test(raw)) {
+    throw new SourceError('non-text-file', 'Choose a chat export or a UTF-8 plain text file.')
+  }
+  const candy = isCandyExport(raw, file.name)
+  const ourdream = isOurDreamExport(raw, file.name)
+  if (candy && ourdream) {
+    return { detection: { kind: 'ambiguous', instructions: 'This text contains evidence for both Candy.ai and OurDream exporters. Use the copied-chat editor to review the speakers.' } }
+  }
+  if (candy) return { detection: chatFormat('candy-turbo-text') }
+  if (ourdream) return { detection: chatFormat('ourdream-generdio-txt') }
   let doc: unknown
   let whole = true
   try {
@@ -76,18 +91,20 @@ function inspectText(raw: string): Source {
     }
     return { detection: unknown }
   }
+  // Bracketed speaker tags also appear in handwritten text. A JSON array
+  // begins with a JSON value (or its closing bracket), not a speaker label.
+  const jsonLooking = /^\s*(?:\{|\[\s*(?:[[\]{"\d-]|true\b|false\b|null\b|$))/.test(raw)
+  if (!jsonLooking) {
+    const plainFile = /\.txt$/i.test(file.name) || file.type.split(';')[0].toLowerCase() === 'text/plain'
+    if (plainFile) return { detection: { kind: 'unknown', instructions: 'Review the speakers and messages in the copied-chat editor.' }, copyText: true }
+    return { detection: unknown }
+  }
   const rows = jsonLines(raw)
   const first = rows.next()
   if (!first.done) {
     return { detection: chatFormat('sillytavern-jsonl'), rows: withHeader(first.value, rows) }
   }
   return { detection: unknown }
-}
-
-async function hash(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  if (!globalThis.crypto?.subtle) throw new SourceError('secure-context', 'Open the viewer using HTTPS or localhost to verify the original file.')
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
 export interface SourceRequest {
@@ -129,13 +146,13 @@ export async function processSource(request: SourceRequest, signal?: AbortSignal
     } catch {
       throw new SourceError('encoding', 'The chat file contains invalid UTF-8 text. Export the chat again as UTF-8.')
     }
-    const source = inspectText(raw)
+    const source = inspectText(raw, request.file)
     detection = source.detection
-    if (detection.kind !== 'chat') throw new SourceError(detection.kind, detection.instructions)
+    if (detection.kind !== 'chat') throw new SourceError(source.copyText ? 'unrecognized-text' : detection.kind, detection.instructions)
     // Current group, solo and older files can share a header. Determine the
     // exercised capability set from the turns before claiming tested support.
     const needsTranscript = !!source.rows || (!request.detectOnly && request.allowExperimental)
-    const identity = needsTranscript && !request.detectOnly ? await hash(bytes) : ''
+    const identity = needsTranscript && !request.detectOnly ? await sourceHash(bytes) : ''
     checkAbort(signal)
     let chat: Chat | undefined
     if (source.rows) {
@@ -147,6 +164,8 @@ export async function processSource(request: SourceRequest, signal?: AbortSignal
     }
     if (request.detectOnly) return { status: 'needs-review', detection, issues: [] }
     if (!chat && source.berry) chat = parseBerry(source.berry, request.file, identity)
+    if (detection.adapter === 'candy-turbo-text') chat = parseCandy(raw, request.file, identity)
+    if (detection.adapter === 'ourdream-generdio-txt') chat = parseOurDream(raw, request.file, identity)
     if (!chat) throw new SourceError('unknown', unknown.instructions)
     const issues: ImportIssue[] = chat.warnings.map(message => ({ code: 'source-warning', severity: 'warning', message }))
     return { status: issues.length ? 'needs-review' : 'ok', detection, chat, issues }

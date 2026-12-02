@@ -5,6 +5,7 @@ import SourceWorker from './source-worker?worker&inline'
 import type { CharacterSummary, Chat, Detection, ReadResult } from './types'
 
 export * from './types'
+export { buildCopiedChat, parseCopiedText, type CopiedProvider, type CopiedTurn } from './copied'
 
 function inLocalWorker<T>(
   request: SourceRequest | { card: File },

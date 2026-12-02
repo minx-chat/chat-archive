@@ -1,5 +1,15 @@
 import type { Chat, Turn } from '../sources/types'
-import { integer, requireValue, shape, strings, type Placement } from './shared'
+import { hashPattern, integer, requireValue, shape, strings, type Placement } from './shared'
+
+const sourceAdapters: Record<NonNullable<Chat['adapterId']>, true> = {
+  'sillytavern-jsonl': true,
+  'berry-janitor-raw': true,
+  'candy-turbo-text': true,
+  'ourdream-generdio-txt': true,
+  'candy-copied-text': true,
+  'ourdream-copied-text': true,
+  'manual-copied-text': true,
+}
 
 function optionalText(item: Record<string, unknown>, keys: string[]) {
   return keys.every(key => item[key] === undefined || typeof item[key] === 'string')
@@ -22,7 +32,11 @@ function ref(value: unknown, variants: number, refIds: Set<string>) {
 }
 
 export function validateChat(value: unknown): asserts value is Chat {
-  shape(value, ['title', 'source', 'turns', 'warnings', 'solo'], ['experimental', 'sourceId', 'adapterVersion', 'ordering', 'links', 'profileRefs'])
+  shape(value, ['title', 'source', 'turns', 'warnings', 'solo'], ['experimental', 'sourceId', 'adapterId', 'adapterVersion', 'ordering', 'links', 'profileRefs'])
+  if (value.adapterId !== undefined) {
+    requireValue(typeof value.adapterId === 'string' && Object.hasOwn(sourceAdapters, value.adapterId), 'Unknown archive source adapter.')
+    requireValue(typeof value.sourceId === 'string' && hashPattern.test(value.sourceId), 'A named source adapter requires an original SHA-256 source identifier.')
+  }
   requireValue(typeof value.title === 'string' && typeof value.source === 'string' && strings(value.warnings) &&
     typeof value.solo === 'boolean' && Array.isArray(value.turns) && optionalText(value, ['sourceId', 'adapterVersion']) &&
     (value.experimental === undefined || typeof value.experimental === 'boolean') &&

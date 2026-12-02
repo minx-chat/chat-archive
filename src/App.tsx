@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { compareArchive, inspectPhoto, openArchive, openTransfer, saveArchive, saveArchiveTo } from './archive'
 import type { Session } from './archive'
-import { parseCard, parseChat } from './sources'
+import { parseCard, readSource } from './sources'
 import Timeline, { countMissingPhotos } from './Timeline'
 import TransferPanel, { TransferPreview } from './TransferPanel'
 import { FileGuide, Icon, Modal } from './ViewerChrome'
+import PasteChat, { canConfirmSpeakers, ConfirmSpeakers, type CopyEntry } from './PasteChat'
 import './styles.css'
 
 type TransferBundle = Awaited<ReturnType<typeof openTransfer>>
@@ -22,7 +23,7 @@ export interface AppProps {
 }
 
 const inputs: Record<FileKind, { label: string; accept: string }> = {
-  chat: { label: 'Open chat export', accept: '.json,.jsonl,application/json' },
+  chat: { label: 'Open chat export', accept: '.json,.jsonl,.txt,application/json,text/plain' },
   archive: { label: 'Open saved archive', accept: '.chatarchive.zip,.zip,application/zip' },
   card: { label: 'Add character card', accept: '.png,image/png' },
   transfer: { label: 'Choose transfer file', accept: '.minx.zip,.zip,application/zip' },
@@ -88,6 +89,7 @@ function CardSummary({ card, files }: { card: Card; files: readonly File[] }) {
 function App({ onTransfer, assetBase = './brand/' }: AppProps) {
   const [session, setSession] = useState<Session | null>(null)
   const [externalTransfer, setExternalTransfer] = useState<TransferBundle | null>(null)
+  const [copyEntry, setCopyEntry] = useState<CopyEntry | null>(null)
   const [screen, setScreen] = useState<Screen>('read')
   const [dialog, setDialog] = useState<'about' | 'clear' | 'card' | null>(null)
   const [pendingCard, setPendingCard] = useState<{ file: File; card: Card } | null>(null)
@@ -136,6 +138,7 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
   function reset() {
     setSession(null)
     setExternalTransfer(null)
+    setCopyEntry(null)
     setSavedBlob(null)
     setPendingCard(null)
     setDialog(null)
@@ -181,10 +184,20 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
         const bundle = await openTransfer(file)
         setExternalTransfer(bundle)
       } else {
-        const next: Session =
-          kind === 'archive'
-            ? await openArchive(file)
-            : { chat: await parseChat(file, controller.signal), originals: [file], placements: [] }
+        let next: Session
+        if (kind === 'archive') next = await openArchive(file)
+        else {
+          const result = await readSource(file, { signal: controller.signal, allowExperimental: true })
+          if (!result.chat) {
+            const issue = result.issues[0]
+            if (issue?.code === 'unrecognized-text') {
+              openCopy({ provider: 'Other', file })
+              return
+            }
+            throw new Error(issue?.message ?? result.detection.instructions)
+          }
+          next = { chat: result.chat, originals: [file], placements: [] }
+        }
         const checkingDownload = kind === 'archive' && screen === 'save' && session
         if (checkingDownload && !(await compareArchive(checkingDownload, next))) {
           throw new Error(
@@ -205,6 +218,19 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
       }
       top.current?.scrollIntoView({ block: 'start' })
     })
+  }
+  function openCopy(entry: CopyEntry) {
+    setError('')
+    setNotice('')
+    setCopyEntry(entry)
+    top.current?.scrollIntoView({ block: 'start' })
+  }
+  function finishCopy(next: Session) {
+    update(next)
+    setCopyEntry(null)
+    setScreen('read')
+    setNotice('Conversation opened. Save an archive to keep your reviewed messages and original text.')
+    top.current?.scrollIntoView({ block: 'start' })
   }
   function pairCard() {
     if (!session || !pendingCard) return
@@ -238,7 +264,7 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
     })
   }
 
-  const isHome = !session && !externalTransfer
+  const isHome = !session && !externalTransfer && !copyEntry
   return (
     <div className="ca-app" ref={top}>
       <div className="ca-shell">
@@ -338,7 +364,10 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
                   <br />
                   <em>conversation.</em>
                 </h1>
-                <p>Open your exported chat, put its photos back in place, and save a copy you can read offline.</p>
+                <p>
+                  Open a chat export or bring your copied messages. Put photos back in place and keep a copy you
+                  can read offline.
+                </p>
                 <div className="ca-hero-actions">
                   <button
                     type="button"
@@ -376,8 +405,16 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
               </div>
               {isDragging && <div className="ca-drop-label">Drop to open</div>}
             </section>
-            <FileGuide />
+            <FileGuide onCopy={openCopy} disabled={!!busy} />
           </main>
+        )}
+        {copyEntry && (
+          <PasteChat
+            entry={copyEntry}
+            onOpen={finishCopy}
+            onDirty={() => setDirty(true)}
+            onBack={() => (dirty ? setDialog('clear') : reset())}
+          />
         )}
         {externalTransfer && (
           <main className="ca-work">
@@ -414,11 +451,15 @@ function App({ onTransfer, assetBase = './brand/' }: AppProps) {
                 </button>
               </div>
             </header>
-            {!session.chat.solo && (
-              <p className="ca-note">
-                Minx transfers require a verified one-to-one conversation. You can save this entire chat as an
-                archive.
-              </p>
+            {canConfirmSpeakers(session) ? (
+              <ConfirmSpeakers session={session} onChange={update} />
+            ) : (
+              !session.chat.solo && (
+                <p className="ca-note">
+                  Minx transfers require a verified one-to-one conversation. You can save this entire chat as an
+                  archive.
+                </p>
+              )
             )}
             <aside className="ca-profile-row">
               {session.card ? (

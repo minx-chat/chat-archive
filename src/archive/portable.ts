@@ -35,6 +35,12 @@ function fileInfo(file: File, sha256: string): FileInfo {
   return { name: file.name, type: file.type, lastModified: file.lastModified, sha256, bytes: file.size }
 }
 
+function checkSourceOriginal(chat: Session['chat'], originals: FileInfo[]) {
+  if (chat.adapterId !== undefined) {
+    requireValue(originals.some(file => file.sha256 === chat.sourceId), 'The source digest does not match any archived original.')
+  }
+}
+
 async function prepareArchive(session: Session, limitMiB: number, signal?: AbortSignal) {
   signal?.throwIfAborted()
   validateChat(session.chat)
@@ -60,6 +66,7 @@ async function prepareArchive(session: Session, limitMiB: number, signal?: Abort
     originals.push({ path, ...fileInfo(file, await digest(bytes)) })
     add(path, file)
   }
+  checkSourceOriginal(session.chat, originals)
   for (const {file, id, turnId, refId, variant, ordinal} of session.placements) {
     signal?.throwIfAborted()
     let sha256 = verifiedPhotos.get(file)
@@ -126,6 +133,7 @@ export async function openArchive(file: File): Promise<Session> {
   requireValue(Array.isArray(value.originals) && value.originals.length > 0 &&
     Array.isArray(value.placements), 'Invalid archive inventory.')
   for (const original of value.originals) checkFileInfo(original, true)
+  checkSourceOriginal(value.chat, value.originals)
   for (const slot of value.placements) {
     shape(slot, ['id', 'turnId', 'ordinal', 'file'], ['refId', 'variant'])
     checkFileInfo(slot.file, false)

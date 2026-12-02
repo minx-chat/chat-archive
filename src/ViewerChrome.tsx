@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
+import type { CopyEntry } from './PasteChat'
 
 const paths = {
   archive: (
@@ -136,14 +137,65 @@ const formats = [
     instructions:
       'Open a conversation first, then choose Add character card. Pick the original character-card PNG and review its name and persona before pairing it with the chat.',
   },
+  {
+    title: 'Candy.ai',
+    detail: 'Turbo Stream Capture',
+    ext: 'TXT',
+    icon: 'chat',
+    instructions:
+      'In the community tool Candy.ai Chat Export — Turbo Stream Capture, choose Download .txt and keep the original filename. Use Open chat export to read it here. For a copy made another way, use the Candy.ai button above and review the speakers.',
+  },
+  {
+    title: 'OurDream',
+    detail: 'OurDream Chat Exporter',
+    ext: 'TXT',
+    icon: 'page',
+    instructions:
+      'In the community tool OurDream Chat Exporter by generdio, choose Download Chat as File. Open the labeled TXT file here. The exporter saves dialogue by paragraph and omits participant names. For copied messages, use the OurDream button above.',
+  },
+  {
+    title: 'Saved archive',
+    detail: 'Chat Archive',
+    ext: 'ZIP',
+    icon: 'archive',
+    instructions:
+      'Choose Open saved archive and select the .chatarchive.zip you downloaded here. It contains the original files, photo placements and reviewed conversation.',
+  },
 ] as const
 
-export function FileGuide() {
+export function FileGuide({ onCopy, disabled }: { onCopy: (entry: CopyEntry) => void; disabled: boolean }) {
   return (
     <section className="ca-guide" id="ca-file-guide" aria-labelledby="ca-guide-title">
+      <div className="ca-copy-entry">
+        <div>
+          <h2>Bring a copied chat</h2>
+          <p>Paste messages from your conversation or choose a saved text file.</p>
+        </div>
+        <div className="ca-copy-entry-actions">
+          {(['Candy.ai', 'OurDream'] as const).map((provider) => (
+            <button
+              key={provider}
+              type="button"
+              className="ca-btn"
+              disabled={disabled}
+              onClick={() => onCopy({ provider })}
+            >
+              {provider} <Icon name="arrow" size={15} />
+            </button>
+          ))}
+          <button
+            type="button"
+            className="ca-inline-action"
+            disabled={disabled}
+            onClick={() => onCopy({ provider: 'Other', manual: true })}
+          >
+            Enter messages manually
+          </button>
+        </div>
+      </div>
       <div className="ca-section-heading">
         <h2 id="ca-guide-title">File guide</h2>
-        <span>SillyTavern solo chats and Berry JSON exports.</span>
+        <span>Find the format your exporter saved.</span>
       </div>
       <div className="ca-formats">
         {formats.map((format) => (

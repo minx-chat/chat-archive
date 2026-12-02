@@ -1,0 +1,13 @@
+You: Which postcard should go in the album?
+
+Juniper: The harbor postcard belongs on the first page.
+
+Look for the little green boat.
+
+[Image: https://media.example.invalid/postcards/harbor.png]
+
+You: Is there a film from the workshop too?
+
+Juniper: [Locked Video: 0:30: 12 tk]
+
+A short film of the printmaker setting the type.

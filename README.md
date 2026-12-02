@@ -8,7 +8,7 @@ Open a character chat export, put missing photos back into the conversation, and
 
 ### Open and repair a conversation
 
-1. Choose **Open chat export** and select a supported chat. To explore a fictional example, download the [sample SillyTavern chat](tests/fixtures/upstream/sillytavern-1.19.1-solo.jsonl).
+1. Choose **Open chat export** if you have one of the files listed below. If you copied text from Candy.ai or OurDream, choose the service by name, paste the conversation or open a plain text file, then check who said each message. You can also enter messages manually. [Try a fictional SillyTavern chat](tests/fixtures/upstream/sillytavern-1.19.1-solo.jsonl)
 2. Click a missing-photo slot to attach a saved picture. If the export left no marker, use the message menu to add a photo after that message. You can replace pictures and leave gaps.
 3. Save a **portable archive** and reopen it to check the result. The ZIP includes original inputs, your repaired timeline and pictures. It is unencrypted. Keep it somewhere private.
 4. To move a selection to Minx, review the exact messages, photos and continuity note, then save a separate Minx transfer. Account import is awaiting activation on Minx. A verified deployment can enable its first-party handoff link at build time with `VITE_MINX_IMPORT_LIVE=true`. The standalone viewer sends nothing to Minx.
@@ -19,8 +19,12 @@ Open a character chat export, put missing photos back into the conversation, and
 | --- | --- |
 | SillyTavern solo chat JSONL | Tested with the 1.19.1 UI export, including alternate greetings and an omitted photo with a surviving reference. |
 | Berry’s JanitorAI Downloader raw chat JSON | Experimental. Verified against the exporter’s documented code and original synthetic examples. |
+| Candy.ai | Paste a conversation or open a text file and review the speakers. The experimental reader also recognizes the original TXT download from Turbo Stream Capture 1.9.2. An exported image reference gives you a place to attach a saved picture. [Candy.ai guide](docs/candy-ai.md) |
+| OurDream | Paste a conversation or open a text file and review the speakers. The experimental reader also recognizes OurDream Chat Exporter 1.0 TXT. It preserves labeled paragraphs, including narration and inner dialogue. The exporter omits photos and participant names. [OurDream guide](docs/ourdream.md) |
 | Character-card PNG | Optional profile metadata. Card instructions stay out of the transfer. |
 | `.chatarchive.zip` and `.minx.zip` | Documented, versioned formats with integrity checks and [independent golden files](src/archive/fixtures/README.md). |
+
+For an archive created from Candy.ai, OurDream or manually entered text, use Chat Archive 0.2.0 or later to reopen it. Earlier SillyTavern and Berry archives also open in this version.
 
 ### Run locally
 

@@ -1,0 +1,5 @@
+# These files are shipped byte-for-byte and included in release checksums.
+LICENSE text eol=lf
+public/brand/*.txt text eol=lf
+public/brand/*.md text eol=lf
+public/brand/*.svg text eol=lf

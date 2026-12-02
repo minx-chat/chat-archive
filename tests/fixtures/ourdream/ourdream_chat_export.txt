@@ -1,0 +1,9 @@
+[User]: Shall we mark the footbridge on the map?
+
+[Narrative]: A pencil rests beside the compass.
+
+[Character]: Yes. Use the dotted line for the footpath.
+
+[Inner Dialogue]: I should label the eastern bank.
+
+[User]: I'll bring a photo of the bridge tomorrow.
