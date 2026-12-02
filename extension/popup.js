@@ -2,7 +2,8 @@ import { captureCandyChat } from './capture.js'
 import { loadEarlierCandyMessages, stopEarlierCandyMessages } from './history.js'
 import { makeCandyArchive } from './package.ts'
 import { openArchive } from '../src/archive/portable'
-import { minxImportLive, minxImportOffer } from '../src/minx-import'
+import { minxExtensionId, minxImportLive, minxImportOffer } from '../src/minx-import'
+import { createMinxHandoff } from './handoff.js'
 import { missingPhotoPermissions, protectedPhotoOrigin, readCandyPhoto, readRenderedCandyPhoto, renderedPhotoUrl } from './photo.js'
 
 const pageOrigin = 'https://candy.ai'
@@ -14,6 +15,7 @@ const params = new URLSearchParams(location.hash.slice(1))
 let tabId, docId, pin, capture, resultUrl, preparedArchive, controller, historyReport, historyRun
 let openingArchive = false
 let retryOrigins = []
+let minxHandoff
 
 // This function runs in the isolated world on the original Candy.ai document.
 // Only a random operation key and the browser-assigned document/tab IDs reach the local workspace URL.
@@ -75,7 +77,10 @@ async function openPreparedArchive(startTransfer = false) {
       import('../src/embed'),
       openArchive(archive),
     ])
-    mountArchiveViewer(ui.viewer, { initialSession, startTransfer })
+    if (minxImportLive && chrome.runtime?.id === minxExtensionId && chrome.runtime.onMessageExternal) {
+      minxHandoff ??= createMinxHandoff()
+    }
+    mountArchiveViewer(ui.viewer, { initialSession, startTransfer, openTransferInMinx: minxHandoff?.open })
     document.documentElement.classList.add('ca-standalone')
     document.body.classList.replace('workspace', 'viewer')
     document.title = 'Chat Archive · Candy Chat Saver'
@@ -372,6 +377,7 @@ async function workspace() {
 }
 
 window.addEventListener('pagehide', () => {
+  minxHandoff?.dispose()
   stopWork()
   clearUrl()
   capture = undefined

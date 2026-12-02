@@ -26,6 +26,7 @@ async function unpackRelease(dest) {
   const manifest = JSON.parse(Buffer.from(parts['manifest.json']))
   assert.equal(manifest.manifest_version, 3)
   assert.ok(manifest.permissions.includes('activeTab'))
+  assert.deepEqual(manifest.externally_connectable, { matches: ['https://minx.chat/import'] })
   return manifest.action.default_popup
 }
 
@@ -64,6 +65,7 @@ async function clickPrepare(cdp, extensionDir, popupFile, logs, sourceUrl, loade
   const extensions = await cdp.send('Extensions.getExtensions')
   const installed = extensions.extensions.find(ext => path.resolve(ext.path) === path.resolve(extensionDir))
   assert.ok(installed?.enabled, 'Expected the packaged extension in the clean browser profile')
+  assert.equal(installed.id, 'edecanbgpienhkpkjfdocdfjffigeakg', 'The unpacked package must keep the Chrome Web Store identity')
   async function findTarget(type, url) {
     const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type }] })
     return targetInfos.find(target => target.type === type && target.url === url)

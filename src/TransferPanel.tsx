@@ -24,6 +24,7 @@ interface PanelProps {
   draft?: TransferDraft
   onBack: (draft: TransferDraft) => void
   onTransfer?: TransferHandler
+  openTransferInMinx?: (file: Blob) => Promise<void>
 }
 
 interface Omissions {
@@ -40,6 +41,7 @@ interface PreviewProps {
   transfer: ReviewedTransfer
   onBack: () => void
   onTransfer?: TransferHandler
+  openTransferInMinx?: (file: Blob) => Promise<void>
   omissions?: Omissions
 }
 
@@ -150,7 +152,7 @@ function RangePicker({ turns, add }: { turns: Turn[]; add: (ids: string[]) => vo
   </details>
 }
 
-export default function TransferPanel({ session, card, draft, onBack, onTransfer }: PanelProps) {
+export default function TransferPanel({ session, card, draft, onBack, onTransfer, openTransferInMinx }: PanelProps) {
   const { chat } = session
   const [name, setName] = useState(draft?.name ?? card?.name ?? chat.turns.find((turn) => turn.role === 'assistant')?.name ?? '')
   const [age, setAge] = useState(draft?.age ?? '')
@@ -255,7 +257,7 @@ export default function TransferPanel({ session, card, draft, onBack, onTransfer
   if (review) return <TransferPreview transfer={review} omissions={{
     ...inventory, messages: inventory.messages - review.manifest.thread.messages.length,
     photos: inventory.photos - review.manifest.photos.length
-  }} onBack={() => setReview(null)} onTransfer={onTransfer} />
+  }} onBack={() => setReview(null)} onTransfer={onTransfer} openTransferInMinx={openTransferInMinx} />
   return <section className="ca-transfer">
     <button type="button" className="tr-back" disabled={busy} onClick={backToArchive}><span aria-hidden="true">←</span> Back to archive</button>
     <div className="tr-header">
@@ -326,13 +328,15 @@ export default function TransferPanel({ session, card, draft, onBack, onTransfer
   </section>
 }
 
-export function TransferPreview({ transfer, onBack, onTransfer, omissions }: PreviewProps) {
+export function TransferPreview({ transfer, onBack, onTransfer, openTransferInMinx, omissions }: PreviewProps) {
   const { manifest, assets } = transfer
   const handoffLive = !onTransfer && minxImportLive
+  const browserHandoff = handoffLive ? openTransferInMinx : undefined
   const [download, setDownload] = useState<Blob>()
   const [startedDownload, setStartedDownload] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [openedInMinx, setOpenedInMinx] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [page, setPage] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -359,6 +363,20 @@ export function TransferPreview({ transfer, onBack, onTransfer, omissions }: Pre
     catch (cause) { setError(cause instanceof Error ? cause.message : 'The import preview could not be opened. You can try again.') }
     finally { setSubmitting(false) }
   }
+  async function openInMinx() {
+    if (!download || !browserHandoff || submitting) return
+    setError('')
+    setOpenedInMinx(false)
+    setSubmitting(true)
+    try {
+      await browserHandoff(download)
+      setOpenedInMinx(true)
+    } catch {
+      setError('Could not open your selection directly. You can still save it and open it on Minx.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
   return <section className="ca-transfer">
     <button type="button" className="tr-back" onClick={onBack} disabled={submitting}><span aria-hidden="true">←</span> {omissions ? 'Edit selection' : 'Back'}</button>
     <div className="tr-header">
@@ -372,12 +390,16 @@ export function TransferPreview({ transfer, onBack, onTransfer, omissions }: Pre
         <div className="tr-metrics"><div><b>{manifest.thread.messages.length}</b><span>Messages</span></div><div><b>{manifest.photos.length}</b><span>Photos</span></div></div>
         <p>{onTransfer
           ? 'Continue to see the cost and AI age-check details.'
-          : handoffLive ? 'Save your transfer and choose it from Downloads on Minx. You’ll confirm before sending anything.' : 'Save a Minx transfer for the upcoming account importer. The selection stays on your device.'}</p>
+          : browserHandoff ? 'Open this selection in a new Minx tab. Your chat stays on this device until you confirm the import.'
+            : handoffLive ? 'Save your transfer and choose it from Downloads on Minx. You’ll confirm before sending anything.' : 'Save a Minx transfer for the upcoming account importer. The selection stays on your device.'}</p>
         {error && <p role="alert" className="tr-warning">{error}</p>}
         {onTransfer
           ? <button type="button" className="ca-btn ca-btn-primary" disabled={submitting} onClick={continueToHost}>{submitting ? 'Opening confirmation…' : 'Continue to Minx confirmation'} <span aria-hidden="true">→</span></button>
           : url ? <div className="tr-handoff">
-            {handoffLive && <a className="ca-btn ca-btn-primary" href={minxTransferImportUrl} target="_blank" rel="noopener noreferrer"
+            {browserHandoff && <button type="button" className="ca-btn ca-btn-primary" disabled={submitting} onClick={() => void openInMinx()}>
+              {submitting ? 'Opening Minx…' : 'Open directly in Minx'} <span aria-hidden="true">↗</span>
+            </button>}
+            {handoffLive && <a className={browserHandoff ? 'ca-btn' : 'ca-btn ca-btn-primary'} href={minxTransferImportUrl} target="_blank" rel="noopener noreferrer"
               referrerPolicy="no-referrer" onClick={startedDownload ? undefined : () => downloadLink.current?.click()}>
               {startedDownload ? 'Open Minx import' : 'Save and open Minx'} <span aria-hidden="true">↗</span>
             </a>}
@@ -385,6 +407,7 @@ export function TransferPreview({ transfer, onBack, onTransfer, omissions }: Pre
               onClick={() => setStartedDownload(true)}>{handoffLive ? 'Save Minx transfer only' : 'Save Minx transfer'} <span aria-hidden="true">↓</span></a>
           </div> : error ? <button type="button" className="ca-btn" onClick={() => setAttempt(attempt + 1)}>Retry download</button>
             : <p role="status">Preparing download…</p>}
+        {browserHandoff && openedInMinx && <p role="status">Continue in the Minx tab. Keep this tab open until the selection appears there.</p>}
         {startedDownload && !onTransfer && <p role="status">{handoffLive
           ? <>On Minx, choose <strong>selected-chat.minx.zip</strong> from Downloads.</>
           : 'Your transfer is ready to keep. Account import on Minx is coming soon.'}</p>}
