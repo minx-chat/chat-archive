@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1c151c">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Candy Chat Saver privacy policy | Minx Chat Archive</title>
+  <meta name="description" content="Learn what Candy Chat Saver reads from the active tab, when it contacts Candy.ai for a photo, where your chat archive stays and how to remove it.">
+  <link rel="canonical" href="https://minx-chat.github.io/chat-archive/candy-chat-saver/privacy/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Minx Chat Archive">
+  <meta property="og:title" content="Candy Chat Saver privacy policy">
+  <meta property="og:description" content="How the extension uses the active tab, reads photos, and prepares your archive on your device.">
+  <meta property="og:url" content="https://minx-chat.github.io/chat-archive/candy-chat-saver/privacy/">
+  <link rel="icon" href="../../brand/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../install.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to privacy policy</a>
+  <header class="masthead wrap">
+    <a class="brand" href="../../"><img src="../../brand/logo.svg" alt="" width="34" height="34"> Chat Archive</a>
+    <nav aria-label="Main navigation"><a href="../">Extension guide</a><a href="../../">Open viewer</a></nav>
+  </header>
+  <main id="main" class="policy wrap">
+    <header class="policy-heading">
+      <h1>Candy Chat Saver <em>privacy policy</em></h1>
+      <p class="hint">Updated <time datetime="2026-12-02">December 2, 2026</time></p>
+      <p class="intro">Candy Chat Saver is a desktop browser extension from Minx.chat. When you ask it to save a conversation, it builds a ZIP on your device. Minx does not receive your conversation or photos during this process.</p>
+    </header>
+    <div class="reading-layout">
+      <nav class="contents" aria-label="On this page">
+        <a href="#tab">Active tab</a>
+        <a href="#photos">Photo requests</a>
+        <a href="#storage">Storage and deletion</a>
+        <a href="#sharing">Sharing and other services</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <article class="article">
+        <section id="tab">
+          <h2>What the extension reads</h2>
+          <p>Opening the extension gives it temporary access to the active tab. It checks the tab address and, when you choose <strong>Prepare archive</strong> on Candy.ai, runs a script in that conversation. It uses the tab, page and conversation identifiers to keep the export attached to the chat you chose.</p>
+          <p>It reads the displayed conversation title, speaker names, message text and order, available message photos, and positions of missing photos. A voice note can include the transcript you expanded. If you choose <strong>Load older messages</strong>, the extension scrolls the chat and Candy.ai may load more history through its usual signed-in page.</p>
+        </section>
+        <section id="photos">
+          <h2>When Candy.ai receives a request</h2>
+          <p>The saver first tries to copy a displayed, unlocked photo from the page. If that fails, it can use the photo address already displayed in that message to request the image from <code>candy.ai</code>, <code>cdn.candy.ai</code> or <code>private-cdn.candy.ai</code>. The receiving server sees the requested image address, including any access token in its query string, and normal connection information such as your IP address.</p>
+          <p>Direct photo requests use HTTPS and omit cookies, login credentials and the referring page. A request to the private photo server, or to the public photo server with a query string, requires browser permission for that specific server. If permission is needed, <strong>Try missing photos again</strong> names the server or servers. You can decline and save the gaps.</p>
+          <p>The extension uses photo addresses temporarily and leaves them out of the transcript and archive index. Links you wrote in a message stay in that message. Photos saved as original files can retain embedded metadata, such as a date, location or source link. That information travels with the file if you share it.</p>
+        </section>
+        <section id="storage">
+          <h2>Where your data stays</h2>
+          <p>The extension holds the working copy in browser memory while preparing your download. It has no account database, tracker, analytics or advertising service. We do not sell your data or use your chats for advertising or training AI models. Our use of extension data complies with the Chrome Web Store User Data Policy, including its <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Limited Use requirements</a>.</p>
+          <p>Close the preparation tab to release its working copy. Closing the Candy.ai tab ends access to that page. Your downloaded ZIP stays wherever you saved it until you delete it. It is unencrypted. To remove your copies, delete the ZIP wherever you stored or backed it up and empty the trash as appropriate.</p>
+          <p>Your browser can retain a photo-server permission for later exports. You can review site access or remove Candy Chat Saver in <strong>Manage extensions</strong>. Removing the extension leaves downloaded files under your control.</p>
+        </section>
+        <section id="sharing">
+          <h2>Sharing, hosting and Minx transfers</h2>
+          <p>You choose who can access the ZIP. The separate Chat Archive viewer opens it locally. If you create a Minx transfer in the viewer, you select the messages and photos and save a separate file. An account import requires a separate action on Minx. Preparing a Candy.ai archive does not start an account import. <a href="https://minx.chat/legal/privacy">Minx service privacy policy</a>.</p>
+          <p>GitHub Pages hosts this guide and its manual download. GitHub logs website visitors’ IP addresses for security. Visiting the guide or downloading the extension does not send GitHub your conversation. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub Pages data collection</a>.</p>
+        </section>
+        <section id="contact">
+          <h2>Questions about privacy</h2>
+          <p>Contact <a href="https://minx.chat/legal/support">Minx support</a> for a private question. You can report a bug in the <a href="https://github.com/minx-chat/chat-archive/issues">public project issue tracker</a> using a fictional example. Keep private chats, photos, signed image links and archive files out of public reports.</p>
+        </section>
+      </article>
+    </div>
+  </main>
+  <footer class="wrap footer">
+    <span>Candy Chat Saver by Minx.chat</span>
+    <nav aria-label="Footer"><a href="../">Extension guide</a><a href="https://github.com/minx-chat/chat-archive/tree/main/extension">Source code</a></nav>
+  </footer>
+</body>
+</html>

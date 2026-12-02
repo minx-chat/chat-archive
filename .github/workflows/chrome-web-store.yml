@@ -1,0 +1,154 @@
+name: Chrome Web Store release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      CWS_RELEASE_BUILD: '1'
+      TZ: UTC
+    outputs:
+      configured: ${{ steps.configuration.outputs.configured }}
+      current: ${{ steps.eligible.outputs.current }}
+      version: ${{ steps.package.outputs.version }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+      artifact: ${{ steps.package.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/release/*.test.mjs
+      - run: npm test
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:extension
+
+      - name: Record the tested package
+        id: package
+        shell: bash
+        run: |
+          version=$(node scripts/chrome-store-version.mjs --version)
+          zip=dist/candy-chat-saver.zip
+          [[ "$(unzip -p "$zip" manifest.json | jq -er .version)" == "$version" ]]
+          sha256=$(sha256sum "$zip" | cut -d ' ' -f1)
+          artifact="candy-chat-saver-$version-$GITHUB_SHA-attempt$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$RUNNER_TEMP/store-artifact"
+          cp "$zip" "$RUNNER_TEMP/store-artifact/candy-chat-saver.zip"
+          jq -n --arg version "$version" --arg sha256 "$sha256" --arg commit "$GITHUB_SHA" \
+            --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" \
+            '{file:"candy-chat-saver.zip",version:$version,sha256:$sha256,commit:$commit,run:$run}' \
+            > "$RUNNER_TEMP/store-artifact/provenance.json"
+          printf 'version=%s\nsha256=%s\nartifact=%s\n' "$version" "$sha256" "$artifact" >> "$GITHUB_OUTPUT"
+          printf 'Tested version **%s** from `%s`. ZIP SHA-256 `%s`.\n' "$version" "$GITHUB_SHA" "$sha256" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: ${{ runner.temp }}/store-artifact/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+
+      - name: Check release configuration
+        id: configuration
+        env:
+          HAS_PUBLISHER: ${{ vars.CWS_PUBLISHER_ID != '' }}
+          HAS_ITEM: ${{ vars.CWS_ITEM_ID != '' }}
+          HAS_ACCOUNT: ${{ vars.CWS_SERVICE_ACCOUNT != '' }}
+          HAS_PROVIDER: ${{ vars.CWS_WORKLOAD_IDENTITY_PROVIDER != '' }}
+        shell: bash
+        run: |
+          case "$HAS_PUBLISHER/$HAS_ITEM/$HAS_ACCOUNT/$HAS_PROVIDER" in
+            true/true/true/true) echo 'configured=true' >> "$GITHUB_OUTPUT" ;;
+            false/false/false/false)
+              echo 'configured=false' >> "$GITHUB_OUTPUT"
+              echo 'Store updates are unconfigured. The tested ZIP is available for the first Dashboard upload.' >> "$GITHUB_STEP_SUMMARY" ;;
+            *)
+              echo '::error::Set all four CWS repository variables after the first release is live, or leave all four unset. See docs/chrome-web-store-release.md.'
+              exit 1 ;;
+          esac
+
+      - name: Keep superseded builds out of the publication queue
+        id: eligible
+        if: steps.configuration.outputs.configured == 'true'
+        shell: bash
+        run: |
+          head=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then echo 'current=true' >> "$GITHUB_OUTPUT"; fi
+
+  submit:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && needs.verify.outputs.configured == 'true' && needs.verify.outputs.current == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: chrome-web-store-${{ github.repository_id }}-${{ vars.CWS_ITEM_ID }}
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check main still points to this commit
+        id: head
+        shell: bash
+        run: |
+          head=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'A newer commit is on main. Its own workflow will handle submission.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.head.outputs.current == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.22.0'
+          package-manager-cache: false
+      - if: steps.head.outputs.current == 'true'
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - if: steps.head.outputs.current == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.verify.outputs.artifact }}
+          path: ${{ runner.temp }}/tested-store-package
+      - name: Obtain a short-lived Chrome Web Store token
+        id: auth
+        if: steps.head.outputs.current == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.CWS_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          access_token_lifetime: 900s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Submit the verified version for review
+        if: steps.head.outputs.current == 'true'
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          SHA256: ${{ needs.verify.outputs.sha256 }}
+        shell: bash
+        run: |
+          node scripts/chrome-store-release.mjs "$RUNNER_TEMP/tested-store-package/candy-chat-saver.zip" "$VERSION" "$SHA256" | tee -a "$GITHUB_STEP_SUMMARY"

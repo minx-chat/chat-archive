@@ -1,8 +1,14 @@
 import { createHash } from 'node:crypto'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { publishStoreLink } from './store-link.mjs'
 
 const directory = new URL('../dist/', import.meta.url)
+if (process.env.CWS_PUBLIC_ITEM_ID) {
+  const guide = new URL('candy-chat-saver/index.html', directory)
+  const html = await readFile(guide, 'utf8')
+  await writeFile(guide, publishStoreLink(html, process.env.CWS_PUBLIC_ITEM_ID))
+}
 async function files(dir, prefix = '') {
   const result = []
   for (const item of await readdir(dir, { withFileTypes: true })) {

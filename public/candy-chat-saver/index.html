@@ -3,38 +3,108 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1c151c">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Candy Chat Saver · Minx Chat Archive</title>
-  <link rel="icon" href="../brand/logo.svg">
+  <title>How to export a Candy.ai chat with photos | Candy Chat Saver</title>
+  <meta name="description" content="Save your Candy.ai conversation and available photos to a local ZIP with Candy Chat Saver. Learn how to load older messages, reopen the chat and fill photo gaps.">
+  <link rel="canonical" href="https://minx-chat.github.io/chat-archive/candy-chat-saver/">
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Minx Chat Archive">
+  <meta property="og:title" content="Export a Candy.ai chat with photos">
+  <meta property="og:description" content="Use Candy Chat Saver to keep your conversation and its available photos together in a ZIP you can reopen offline.">
+  <meta property="og:url" content="https://minx-chat.github.io/chat-archive/candy-chat-saver/">
+  <meta property="og:image" content="https://minx-chat.github.io/chat-archive/brand/hero.webp">
+  <meta property="og:image:alt" content="Minx Chat Archive artwork with a fictional character holding a coffee mug by a cabin window">
+  <meta property="og:image:width" content="1800">
+  <meta property="og:image:height" content="600">
+  <link rel="icon" href="../brand/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./install.css">
 </head>
 <body>
-  <main>
-    <nav><a class="brand" href="../"><img src="../brand/logo.svg" alt="" width="34" height="34"> Chat Archive</a></nav>
-    <h1>Save your Candy.ai chat</h1>
-    <p class="intro">Keep the messages and photos from the conversation you have open. Candy Chat Saver downloads them together so you can read the chat offline.</p>
-    <a class="download" href="../candy-chat-saver.zip" download>Download the extension</a>
-    <p class="hint">For Chrome, Brave and Edge on a computer.</p>
-    <section>
-      <h2>Install it once</h2>
-      <ol>
-        <li>Download the extension above and unzip <strong>candy-chat-saver.zip</strong>.</li>
-        <li>Open your browser’s <strong>Extensions</strong> menu, then <strong>Manage extensions</strong>. Turn on <strong>Developer mode</strong>.</li>
-        <li>Click <strong>Load unpacked</strong>. Choose the unzipped folder containing <strong>manifest.json</strong>. Keep that folder on your computer.</li>
-      </ol>
-    </section>
-    <section>
-      <h2>Save a conversation</h2>
-      <ol>
-        <li>Open your conversation on Candy.ai. Expand any voice transcripts you want to keep, then open <strong>Candy Chat Saver</strong> from your browser’s Extensions menu.</li>
-        <li>Choose <strong>Load older messages</strong> if you want the saver to scroll back in the chat, then click <strong>Prepare archive</strong>.</li>
-        <li>Check the message and photo counts. If photos are missing, choose <strong>Try missing photos again</strong> and allow the Candy.ai photo server shown. Click <strong>Download archive</strong> to save the ZIP.</li>
-        <li>In <a href="../">Chat Archive</a>, click <strong>Open saved archive</strong> and choose the file ending in <strong>.chatarchive.zip</strong>. If a photo couldn’t be saved, click its empty spot to add a copy from your device.</li>
-      </ol>
-      <p>The extension reads the open chat and can request its photos from Candy.ai. Your download stays on your computer. A conversation can have more messages than the site currently shows.</p>
-    </section>
-    <footer><a href="https://github.com/minx-chat/chat-archive/tree/main/extension">Extension source code</a></footer>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header class="masthead wrap">
+    <a class="brand" href="../"><img src="../brand/logo.svg" alt="" width="34" height="34"> Chat Archive</a>
+    <nav aria-label="Main navigation"><a href="../">Open viewer</a><a href="./privacy/">Privacy</a></nav>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="hero">
+      <div class="hero-copy">
+        <h1>Export a Candy.ai chat <em>with photos.</em></h1>
+        <p class="intro">Candy Chat Saver saves the messages loaded in your conversation and the available photos beside them. You get one ZIP file to keep on your computer and reopen in Chat Archive.</p>
+        <div class="actions">
+          <!-- store-install-action -->
+          <a class="primary" href="../candy-chat-saver.zip" download>Download extension ZIP</a>
+          <a href="#install">Installation steps</a>
+        </div>
+        <p class="hint">For desktop Chrome, Brave and Microsoft Edge.</p>
+      </div>
+      <aside class="file-card" aria-labelledby="file-heading">
+        <h2 id="file-heading">Your saved file</h2>
+        <p class="filename">candy-chat.<wbr>chatarchive.zip</p>
+        <dl>
+          <div><dt>Messages</dt><dd>In conversation order</dd></div>
+          <div><dt>Photos</dt><dd>Attached to their messages</dd></div>
+          <div><dt>Opens in</dt><dd><a href="../">Chat Archive</a></dd></div>
+        </dl>
+      </aside>
+    </div>
+
+    <div class="reading-layout">
+      <nav class="contents" aria-label="On this page">
+        <a href="#install">Install the extension</a>
+        <a href="#export">Export your conversation</a>
+        <a href="#reopen">Reopen your archive</a>
+        <a href="#questions">Common questions</a>
+      </nav>
+      <article class="article">
+        <section id="install">
+          <h2>Install the extension</h2>
+          <!-- store-install-instructions -->
+          <ol>
+            <li>Download <strong>candy-chat-saver.zip</strong> above and extract it to a folder you can leave on your computer.</li>
+            <li>In your browser, open <strong>Extensions</strong> and choose <strong>Manage extensions</strong>. Turn on <strong>Developer mode</strong>.</li>
+            <li>Choose <strong>Load unpacked</strong> and select the extracted folder containing <code>manifest.json</code>. Candy Chat Saver will appear in your Extensions menu.</li>
+          </ol>
+        </section>
+        <section id="export">
+          <h2>Export your conversation</h2>
+          <ol>
+            <li>Open the conversation on Candy.ai. Scroll up to load earlier messages. If you want the words from a voice note, expand its transcript until the full text is visible.</li>
+            <li>Open <strong>Candy Chat Saver</strong> from the Extensions menu. You can select <strong>Load older messages</strong> to have it scroll back for a limited time. Choose <strong>Prepare archive</strong> and keep both tabs open.</li>
+            <li>Review the counts for messages, saved photos and missing photos. If offered, choose <strong>Try missing photos again</strong> to allow access to the Candy.ai photo server named in the prompt. You can also keep the gaps.</li>
+            <li>Choose <strong>Download archive</strong> and save <strong>candy-chat.chatarchive.zip</strong>. Keep this ZIP intact.</li>
+          </ol>
+        </section>
+        <section id="reopen">
+          <h2>Reopen your archive</h2>
+          <p>In Chat Archive, choose <strong>Open saved archive</strong> and select your chat ZIP. Compare the first and last messages with Candy.ai. If older messages are missing, load them in Candy.ai and save again.</p>
+          <p>To fill a gap, choose <strong>Add photo</strong> on that message and pick a copy from your device. Choose <strong>Save archive</strong> to keep your changes. The ZIP is unencrypted, so store it somewhere private.</p>
+          <a class="secondary" href="../">Open Chat Archive</a>
+        </section>
+        <section id="questions">
+          <h2>Common questions</h2>
+          <details open>
+            <summary>Which photos and media are included?</summary>
+            <p>The saver looks for unlocked photos displayed inside messages. A locked or unreadable photo can leave a gap. Videos and voice notes keep their places as text markers. An expanded voice note can also include its visible transcript. Playable audio and video files are outside the archive.</p>
+          </details>
+          <details>
+            <summary>Can I save my chat without installing anything?</summary>
+            <p>Yes. Copy the messages and their speaker names. In Chat Archive, choose <strong>Candy.ai</strong> under <strong>Bring a copied chat</strong>, paste the text and review the speakers. You can add photos from your device. <a href="../">Open the viewer</a>.</p>
+          </details>
+          <details>
+            <summary>Who receives my conversation?</summary>
+            <p>The extension prepares the archive locally. It can request an available photo from Candy.ai when the image cannot be saved from the screen. You decide whether to share your downloaded file. <a href="./privacy/">Read the extension privacy policy</a>.</p>
+          </details>
+        </section>
+      </article>
+    </div>
   </main>
+  <footer class="wrap footer">
+    <span>Candy Chat Saver by Minx.chat</span>
+    <nav aria-label="Footer"><a href="./privacy/">Privacy policy</a><a href="https://github.com/minx-chat/chat-archive/tree/main/extension">Source code</a></nav>
+  </footer>
 </body>
 </html>

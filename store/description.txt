@@ -1,0 +1,9 @@
+Keep a readable copy of a Candy.ai conversation you already have open. Candy Chat Saver puts the loaded messages and available photos into one ZIP, with each photo beside its message.
+
+Open the conversation you want to keep. Scroll up to the earliest message you need, or select “Load older messages” to let the extension scroll briefly for you. Choose “Prepare archive” and keep the chat open. When the archive is ready, you’ll see how many messages and photos were saved and how many photos are missing.
+
+Choose “Download archive” to save the file on your computer. In the Chat Archive viewer, choose “Open saved archive” to read the conversation. You can fill a missing photo with a copy from your device and save the repaired archive.
+
+The archive covers the messages the page could load. Locked or unavailable photos can leave gaps. “Try missing photos again” can request access to the Candy.ai photo server named in the prompt. You can download the ZIP with the gaps at any time after preparation.
+
+The extension builds the archive on your computer. Anyone with the unencrypted ZIP can read its messages and see its photos. Candy Chat Saver is an independent tool from Minx for adults saving their own conversations.

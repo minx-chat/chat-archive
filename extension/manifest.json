@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Candy Chat Saver",
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "homepage_url": "https://minx-chat.github.io/chat-archive/candy-chat-saver/",
   "minimum_chrome_version": "120",
   "description": "Save loaded Candy.ai chat messages and available photos as an archive on your device.",
   "permissions": ["activeTab", "scripting"],

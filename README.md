@@ -49,6 +49,8 @@ npm run test:extension
 
 The build also produces `dist-extension/` for **Load unpacked** and `dist/candy-chat-saver.zip` for distribution. To rebuild only the extension, run `npm run build:extension`.
 
+GitHub Actions tests changes to `main` and publishes the viewer, installation guide, privacy policy and extension ZIP. The Store release workflow produces a versioned package for the first dashboard upload and supports updates after a publisher connects the live item. [Chrome Web Store release guide](docs/chrome-web-store-release.md) · [Listing and screenshots](store/listing.md)
+
 ### Contribute
 
 Each adapter reads user-supplied files without contacting the source website. An adapter contribution should identify the exporter and version, include a fictional export you can redistribute, and test exactly what happens to turns, alternate replies and attachment references. Please share a minimal fictional example when reporting an issue. [Reader examples](src/sources/fixtures/PROVENANCE.md) · [Portable schema](src/archive/schemas/chatarchive.v1.schema.json) · [Minx transfer schema](src/archive/schemas/minx-import.v1.schema.json)

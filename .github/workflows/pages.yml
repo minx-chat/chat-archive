@@ -1,0 +1,115 @@
+name: Verify and publish the viewer
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+# Serialize main from asset preparation through deployment. An old rerun cannot evict a newer pending publish.
+concurrency:
+  group: viewer-pages-${{ github.event_name == 'pull_request' && github.run_id || github.ref }}
+  queue: max
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.bundle.outputs.name }}
+      zip_sha256: ${{ steps.bundle.outputs.zip_sha256 }}
+    env:
+      CWS_RELEASE_BUILD: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+      VITE_MINX_IMPORT_LIVE: ${{ vars.VITE_MINX_IMPORT_LIVE }}
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node --test scripts/deploy-pages-assets.test.mjs tests/release/*.test.mjs
+      - run: npx --no-install playwright install --with-deps chromium
+      # Playwright's webServer command runs the production build, including type checking and the extension ZIP.
+      - run: npm run test:e2e
+        env:
+          CWS_PUBLIC_ITEM_ID: ${{ vars.CWS_PUBLIC_ITEM_ID }}
+      - run: npm run test:extension
+
+      - name: Keep published versioned bundles available to existing tabs
+        id: bundle
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'minx-chat/chat-archive'
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous-pages"
+          git -c core.autocrlf=false archive refs/remotes/origin/gh-pages assets sw.js | tar -x -C "$RUNNER_TEMP/previous-pages"
+          node scripts/deploy-pages-assets.mjs dist "$RUNNER_TEMP/previous-pages" https://minx-chat.github.io/chat-archive/ "$GITHUB_SHA"
+          test -s dist/index.html
+          test -s dist/sw.js
+          test -s dist/candy-chat-saver.zip
+          test -s dist/candy-chat-saver/index.html
+          test -s dist/candy-chat-saver/privacy/index.html
+          test -s dist/sitemap.xml
+          echo "name=viewer-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          zip_sha256=$(sha256sum dist/candy-chat-saver.zip | cut -d ' ' -f1)
+          echo "zip_sha256=$zip_sha256" >> "$GITHUB_OUTPUT"
+          printf 'Tested Candy Chat Saver download SHA-256 `%s`.\n' "$zip_sha256" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the verified site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'minx-chat/chat-archive'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: ${{ steps.bundle.outputs.name }}
+          path: dist
+          retention-days: 7
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'minx-chat/chat-archive'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check this run still represents main
+        id: head
+        run: |
+          head=$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then echo 'current=true' >> "$GITHUB_OUTPUT"; else echo "Skipping superseded commit $GITHUB_SHA"; fi
+      - name: Deploy the verified artifact
+        id: deploy
+        if: steps.head.outputs.current == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.verify.outputs.artifact }}
+      - name: Confirm the deployed revision and tested download are being served
+        if: steps.head.outputs.current == 'true'
+        env:
+          SITE: ${{ steps.deploy.outputs.page_url }}
+          ZIP_SHA256: ${{ needs.verify.outputs.zip_sha256 }}
+        run: |
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 8 "${SITE%/}/viewer-assets.json?build=$GITHUB_SHA" | jq -e --arg revision "$GITHUB_SHA" '.revision == $revision' >/dev/null; then
+              if curl -fsS --max-time 12 "${SITE%/}/candy-chat-saver.zip?build=$GITHUB_SHA" -o "$RUNNER_TEMP/live.zip" &&
+                 echo "$ZIP_SHA256  $RUNNER_TEMP/live.zip" | sha256sum --check --status; then exit 0; fi
+            fi
+            sleep 5
+          done
+          echo "::error::The deployed revision and tested extension ZIP could not both be verified on the live site."
+          exit 1

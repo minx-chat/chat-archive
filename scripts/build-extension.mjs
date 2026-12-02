@@ -3,12 +3,14 @@ import { zipSync } from 'fflate'
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
+import { chromeStoreVersion } from './chrome-store-version.mjs'
 
 const project = fileURLToPath(new URL('../', import.meta.url))
 const source = join(project, 'extension')
 const unpacked = join(project, 'dist-extension')
 const site = join(project, 'dist')
 const manifest = JSON.parse(await readFile(join(source, 'manifest.json'), 'utf8'))
+manifest.version = chromeStoreVersion(project, { release: process.env.CWS_RELEASE_BUILD === '1' })
 const pages = (await readdir(source)).filter(name => name.endsWith('.html'))
 const inputs = Object.fromEntries(pages.map(name => [name.slice(0, -5), join(source, name)]))
 if (manifest.background?.service_worker) {
@@ -20,6 +22,11 @@ await build({
   root: source,
   base: './',
   publicDir: false,
+  // Vite retains checkout line endings around its injected HTML tags.
+  plugins: [{
+    name: 'extension-html-line-endings',
+    transformIndexHtml: { order: 'pre', handler: html => html.replace(/\r\n/g, '\n') },
+  }],
   build: {
     target: 'chrome120',
     assetsInlineLimit: 0,
@@ -34,7 +41,7 @@ for (const size of [16, 32, 48, 128]) {
   const icon = 'minx-' + size + '.png'
   await copyFile(join(source, 'icons', icon), join(unpacked, 'icons', icon))
 }
-await copyFile(join(source, 'manifest.json'), join(unpacked, 'manifest.json'))
+await writeFile(join(unpacked, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
 await copyFile(join(project, 'LICENSE'), join(unpacked, 'LICENSE.txt'))
 await copyFile(join(project, 'public/brand/runtime-licenses.txt'), join(unpacked, 'runtime-licenses.txt'))
 await writeFile(join(unpacked, 'brand.txt'), 'The Minx name and kitty mark are Minx brand assets. Minx reserves its rights in those assets.\n')
