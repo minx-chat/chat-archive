@@ -20,8 +20,10 @@ type SavePicker = (options: {
 
 export interface AppProps {
   onTransfer?: (bundle: TransferBundle) => void | Promise<void>
+  openTransferInMinx?: (file: Blob) => Promise<void>
   assetBase?: string
   initialSession?: Session
+  initialTransferFile?: File
   startTransfer?: boolean
   preferTransferFile?: boolean
 }
@@ -90,7 +92,7 @@ function CardSummary({ card, files }: { card: Card; files: readonly File[] }) {
   )
 }
 
-function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer, preferTransferFile }: AppProps) {
+function App({ onTransfer, openTransferInMinx, assetBase = './brand/', initialSession, initialTransferFile, startTransfer, preferTransferFile }: AppProps) {
   const showTransferFirst = Boolean(onTransfer && preferTransferFile)
   const [session, setSession] = useState<Session | null>(initialSession ?? null)
   const [transferDraft, setTransferDraft] = useState<TransferDraft>()
@@ -112,6 +114,7 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
   const reading = useRef<AbortController | null>(null)
   const pickers = useRef<Partial<Record<FileKind, HTMLInputElement | null>>>({})
   const top = useRef<HTMLDivElement>(null)
+  const openedInitialTransfer = useRef(false)
   const savePicker =
     typeof window === 'undefined'
       ? undefined
@@ -234,6 +237,11 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
       top.current?.scrollIntoView({ block: 'start' })
     })
   }
+  useEffect(() => {
+    if (!initialTransferFile || !onTransfer || openedInitialTransfer.current) return
+    openedInitialTransfer.current = true
+    void read('transfer', initialTransferFile)
+  }, [initialTransferFile, onTransfer])
   function openCopy(entry: CopyEntry) {
     setError('')
     setNotice('')
@@ -540,6 +548,7 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
                 go('read')
               }}
               onTransfer={onTransfer}
+              openTransferInMinx={openTransferInMinx}
             />
           </main>
         )}

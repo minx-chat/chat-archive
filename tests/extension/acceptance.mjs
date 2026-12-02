@@ -153,9 +153,9 @@ async function run(imageOrigin, group = false) {
       const url = new URL(route.request().url())
       if (openingViewer) viewerRequests.push(url.origin)
       if (url.origin === viewerOrigin) return route.continue()
-      if (url.href === minxTransferUrl) {
-        handoffRequests.push([route.request().method(), route.request().postData()])
-        return route.fulfill({ contentType: 'text/html', body: '<title>Minx import test</title><link rel="icon" href="data:,">' })
+      if (url.origin === 'https://minx.chat' && url.pathname === '/import' && ['', '?transfer=1'].includes(url.search)) {
+        handoffRequests.push([route.request().method(), route.request().postData(), url.search])
+        return route.fulfill({ contentType: 'text/html', headers: { 'cross-origin-opener-policy': 'same-origin' }, body: '<title>Minx import test</title><link rel="icon" href="data:,">' })
       }
       if (url.href === candyUrl && !captureStarted) return route.fulfill({ contentType: 'text/html;charset=utf-8', body: html })
       const name = url.pathname.slice(assetPath.length)
@@ -256,6 +256,29 @@ async function run(imageOrigin, group = false) {
       assert.equal(importDownloads, 0, 'Preparing a transfer should not start a download')
       assert.equal(importFilePickers, 0, 'Preparing a transfer should not ask for a file')
 
+      const directOpened = browserContext.waitForEvent('page')
+      await main.getByRole('button', { name: 'Open directly in Minx', exact: true }).click()
+      const directTab = await directOpened
+      await directTab.waitForURL(/^https:\/\/minx\.chat\/import#handoff=[a-f0-9]{32}$/)
+      const localTransfer = await directTab.evaluate(async extensionId => {
+        const nonce = new URLSearchParams(location.hash.slice(1)).get('handoff')
+        history.replaceState(history.state, '', '/import')
+        return new Promise((resolve, reject) => {
+          chrome.runtime.sendMessage(extensionId, { type: 'minx-archive-handoff-v1', nonce, index: 0 }, reply => {
+            if (reply) resolve(reply)
+            else reject(new Error(chrome.runtime.lastError?.message ?? 'The extension did not return the transfer.'))
+          })
+        })
+      }, 'edecanbgpienhkpkjfdocdfjffigeakg')
+      assert.equal(await directTab.evaluate(() => window.opener), null)
+      assert.equal(importDownloads, 0, 'Direct handoff must not download any file')
+      assert.deepEqual(handoffRequests, [['GET', null, '']], 'The direct handoff may only navigate to Minx')
+      const directBytes = Buffer.from(localTransfer.data, 'base64')
+      assert.equal(localTransfer.size, directBytes.length)
+      assert.equal(localTransfer.hash, sha(directBytes))
+      await directTab.close()
+      await importPrep.bringToFront()
+
       const [download, minxTab] = await Promise.all([
         importPrep.waitForEvent('download'),
         importPrep.waitForEvent('popup'),
@@ -264,6 +287,7 @@ async function run(imageOrigin, group = false) {
       assert.equal(importDownloads, 1)
       assert.equal(download.suggestedFilename(), 'selected-chat.minx.zip')
       const files = unzipSync(await readFile(await download.path()))
+      assert.deepEqual(directBytes, await readFile(await download.path()), 'Direct handoff and local download use the same reviewed bytes')
       const transfer = JSON.parse(Buffer.from(files['import.json']).toString('utf8'))
       assert.deepEqual(transfer.thread.messages, [{ role: 'assistant', text: sourceText[1], photoIds: ['p1'] }])
       assert.equal(transfer.photos.length, 1)
@@ -272,7 +296,7 @@ async function run(imageOrigin, group = false) {
       assert.equal(sha(files[mediaPath]), transfer.photos[0].sha256)
       await minxTab.waitForURL(minxTransferUrl)
       assert.equal(await minxTab.evaluate(() => window.opener), null, 'The Minx tab must have no opener')
-      assert.deepEqual(handoffRequests, [['GET', null]], 'The handoff should only open the Minx page')
+      assert.deepEqual(handoffRequests, [['GET', null, ''], ['GET', null, '?transfer=1']], 'Both paths should only open the Minx page')
       assert.equal(importFilePickers, 0, 'The handoff should not prompt to choose a file in the extension')
       console.log('The enabled Minx import prepares the selection locally, then downloads the transfer and opens Minx with one click.')
     }
