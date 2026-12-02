@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:minx-chat-archive:portable:v1",
+  "title": "Portable chat archive v1",
+  "description": "manifest.json in a .chatarchive.zip. Original file bytes are stored at originals/<opaque-id> and attached photo bytes at media/<sha256>.",
+  "$comment": "Verify that all declared files exist with matching sizes and hashes and no extra ZIP entries. Require unique turn, reference, placement and original-path identifiers in their collections. Each placement belongs to its named turn, its selected variant when applicable, and (for replacements) its source photo reference. Unresolved source refs have no placement. Validate span bounds before using a span for text projection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "chat", "originals", "placements"],
+  "properties": {
+    "format": { "const": "chat-archive" },
+    "version": { "const": 1 },
+    "chat": { "$ref": "#/$defs/chat" },
+    "card": {
+      "type": "object", "additionalProperties": false, "required": ["name", "persona"],
+      "properties": { "name": { "type": "string" }, "persona": { "type": "string" } }
+    },
+    "originals": { "type": "array", "minItems": 1, "maxItems": 2047, "items": { "$ref": "#/$defs/original" } },
+    "placements": { "type": "array", "items": { "$ref": "#/$defs/placement" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "index": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "safeInteger": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "fileFields": {
+      "type": "object",
+      "required": ["name", "type", "lastModified", "bytes", "sha256"],
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "lastModified": { "$ref": "#/$defs/safeInteger" },
+        "bytes": { "type": "integer", "minimum": 0, "maximum": 33554432 },
+        "sha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
+    "original": {
+      "type": "object", "$ref": "#/$defs/fileFields", "unevaluatedProperties": false, "required": ["path"],
+      "properties": { "path": { "type": "string", "pattern": "^originals/[A-Za-z0-9_-]{1,128}$" } }
+    },
+    "placement": {
+      "type": "object", "additionalProperties": false, "required": ["id", "turnId", "ordinal", "file"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "turnId": { "$ref": "#/$defs/id" }, "refId": { "$ref": "#/$defs/id" },
+        "variant": { "$ref": "#/$defs/index" }, "ordinal": { "$ref": "#/$defs/index" },
+        "file": {
+          "type": "object", "$ref": "#/$defs/fileFields", "unevaluatedProperties": false,
+          "properties": { "bytes": { "type": "integer", "minimum": 1, "maximum": 16777216 } }
+        }
+      }
+    },
+    "chat": {
+      "type": "object", "additionalProperties": false, "required": ["title", "source", "turns", "warnings", "solo"],
+      "properties": {
+        "title": { "type": "string" }, "source": { "type": "string" },
+        "turns": { "type": "array", "items": { "$ref": "#/$defs/turn" } },
+        "warnings": { "$ref": "#/$defs/strings" }, "solo": { "type": "boolean" },
+        "experimental": { "type": "boolean" }, "sourceId": { "type": "string" }, "adapterVersion": { "type": "string" },
+        "ordering": { "enum": ["source", "chronological"] },
+        "links": {
+          "type": "array", "items": {
+            "type": "object", "additionalProperties": false, "required": ["label", "kind"],
+            "properties": { "label": { "type": "string" }, "kind": { "enum": ["checkpoint", "parent"] }, "turnId": { "$ref": "#/$defs/id" } }
+          }
+        },
+        "profileRefs": {
+          "type": "array", "items": {
+            "type": "object", "additionalProperties": false, "required": ["role", "locator"],
+            "properties": { "role": { "enum": ["user", "assistant"] }, "locator": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "turn": {
+      "type": "object", "additionalProperties": false, "required": ["id", "role", "name", "text", "photos"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "role": { "enum": ["user", "assistant", "other"] },
+        "name": { "type": "string" }, "text": { "type": "string" },
+        "photos": {
+          "type": "array", "items": {
+            "type": "object", "$ref": "#/$defs/mediaRef", "properties": { "kind": { "const": "image" } }
+          }
+        },
+        "variant": { "$ref": "#/$defs/index" }, "variants": { "$ref": "#/$defs/strings" },
+        "hidden": { "type": "boolean" }, "time": { "type": "string" },
+        "attachments": { "type": "array", "items": { "$ref": "#/$defs/mediaRef" } },
+        "sourceIndex": { "$ref": "#/$defs/index" }, "sourceRecordId": { "type": "string" },
+        "sourceRole": { "type": "string" }, "sourceSwipeId": { "$ref": "#/$defs/safeInteger" },
+        "variantTimes": { "type": "array", "items": { "type": ["string", "null"] } },
+        "displayText": { "type": "string" }
+      }
+    },
+    "mediaRef": {
+      "type": "object", "additionalProperties": false, "required": ["id", "label"],
+      "dependentRequired": { "start": ["end"], "end": ["start"] },
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "label": { "type": "string" }, "variant": { "$ref": "#/$defs/index" },
+        "start": { "$ref": "#/$defs/index" }, "end": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "kind": { "enum": ["image", "audio", "video", "file"] }, "locator": { "type": "string" },
+        "galleryIndex": { "$ref": "#/$defs/index" }, "selected": { "type": "boolean" },
+        "placement": { "enum": ["inline", "attachment", "gallery"] }
+      }
+    }
+  }
+}

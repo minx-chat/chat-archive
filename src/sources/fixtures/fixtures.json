@@ -1,0 +1,37 @@
+[
+  {
+    "file": "../../../tests/fixtures/upstream/sillytavern-1.19.1-solo.jsonl",
+    "adapter": "sillytavern-jsonl",
+    "origin": "actual-export",
+    "sha256": "993fbf8c77091f064fa7e2530ad9e2b3e108d07aa44504bc83af7de7f69f6935",
+    "verifiedExporterRelease": "SillyTavern 1.19.1",
+    "license": "MIT",
+    "permission": "Original fictional character, dialogue and geometric sketch created for distribution with this project.",
+    "companionCard": {
+      "file": "tests/fixtures/upstream/sillytavern-1.19.1-fern-atlas.png",
+      "sha256": "475931d142d1ec53f8120208e19f888fb479b425393c889d6000cb9ec780d5fe",
+      "expected": { "name": "Fern Atlas", "persona": "A fictional adult herb gardener who draws planting maps." }
+    },
+    "expected": { "turns": 2, "savedPhotoSlots": 1, "allPhotoSlots": 1, "hidden": 0, "alternatives": 2 }
+  },
+  {
+    "file": "garden-sillytavern.jsonl",
+    "adapter": "sillytavern-jsonl",
+    "origin": "synthetic-edge",
+    "sha256": "939ce4a25fb19851f848742568e1bf0c3d31cc81373aa96d3c85541c83dbccc5",
+    "verifiedExporterRelease": null,
+    "license": "MIT",
+    "permission": "Original fictional exchange authored for distribution with this project.",
+    "expected": { "turns": 3, "savedPhotoSlots": 1, "allPhotoSlots": 2, "hidden": 1, "alternatives": 2 }
+  },
+  {
+    "file": "garden-berry.json",
+    "adapter": "berry-janitor-raw",
+    "origin": "synthetic-edge",
+    "sha256": "5e99464f08d3173b0305d15fde267b50b917b24b3273beb37ea22a600ec2384d",
+    "verifiedExporterRelease": null,
+    "license": "MIT",
+    "permission": "Original fictional exchange authored for distribution with this project.",
+    "expected": { "turns": 3, "savedPhotoSlots": 1, "allPhotoSlots": 1, "hidden": 0, "alternatives": 0 }
+  }
+]

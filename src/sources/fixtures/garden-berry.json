@@ -1,0 +1,9 @@
+{
+  "character": { "name": "Fern", "chat_name": "Fern" },
+  "persona_name": "Robin",
+  "chatMessages": [
+    { "id": 3, "is_bot": true, "message": "![Garden layout](garden/layout.png)", "created_at": "2026-05-02T12:02:00Z" },
+    { "id": 2, "is_bot": true, "message": "The rosemary goes near the gate.", "created_at": "2026-05-02T12:01:00Z" },
+    { "id": 1, "is_bot": false, "message": "Where should we plant the rosemary?", "created_at": "2026-05-02T12:00:00Z" }
+  ]
+}

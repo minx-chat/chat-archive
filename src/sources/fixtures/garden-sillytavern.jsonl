@@ -1,0 +1,4 @@
+{"user_name":"unused","character_name":"unused","chat_metadata":{}}
+{"name":"Robin","is_user":true,"mes":"Did you draw a plan for the herb bed?","send_date":"2026-05-02T12:00:00Z"}
+{"name":"Fern","is_user":false,"mes":"I drew the beds as three circles.","send_date":"2026-05-02T12:01:00Z","swipe_id":1,"swipes":["I tried two squares.","I drew the beds as three circles."],"swipe_info":[{"extra":{"image":"garden/squares.png"}},{"extra":{"image":"garden/circles.png"}}],"extra":{"image":"garden/circles.png"}}
+{"name":"Robin","is_user":true,"is_system":true,"mes":"Save a corner for mint.","send_date":"2026-05-02T12:02:00Z"}
