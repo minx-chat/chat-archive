@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { activePlacements, buildTransfer, saveTransfer, type Session } from './archive'
-import { minxImportLive, minxImportOffer, minxImportUrl } from './minx-import'
+import { minxImportLive, minxImportOffer, minxTransferImportUrl } from './minx-import'
 import './transfer.css'
 
 export type ReviewedTransfer = Awaited<ReturnType<typeof buildTransfer>>
@@ -237,12 +237,14 @@ export default function TransferPanel({ session, card, onBack, onTransfer }: Pan
     <div className="tr-header">
       <h1 tabIndex={-1} ref={heading}>{!onTransfer && minxImportLive ? 'Import to Minx' : 'Continue on Minx'}</h1>
       <p>Choose the conversation history you want to bring. You’ll review your selection here before continuing.</p>
+      {!onTransfer && minxImportLive && <p className="tr-credit-offer">{minxImportOffer}</p>}
     </div>
     {!chat.solo ? <p className="tr-warning" role="status">Minx accepts an export with one user and one character. You can keep this conversation in a private archive.</p> :
-      <div className="tr-layout">
-        <fieldset className="tr-editor" disabled={busy}>
-          <form className="tr-section" id={formId} onSubmit={prepare}>
+      <div className="tr-layout tr-selection-layout">
+        <form className="tr-section tr-character-fields" id={formId} onSubmit={prepare}>
+          <fieldset className="tr-fields" disabled={busy}>
             <h2>Character &amp; conversation</h2>
+            <p className="tr-copy">Minx accepts fictional characters ages 20–120. On Minx, you can confirm an AI age check of the selected dialogue and pictures.</p>
             <div className="tr-two tr-profile-fields">
               <label className="tr-field">Character name<input value={name} maxLength={32} required onChange={(e) => setName(e.target.value)} /></label>
               <label className="tr-field">Character age<input type="number" min={20} max={120} step={1} required placeholder="20–120" value={age} onChange={(e) => setAge(e.target.value)} /></label>
@@ -252,48 +254,50 @@ export default function TransferPanel({ session, card, onBack, onTransfer }: Pan
             <label className="tr-field">Continuity note <small>Optional</small>
               <textarea rows={3} maxLength={1800} placeholder="What should the character remember?" value={recap} onChange={(e) => setRecap(e.target.value)} />
             </label>
-          </form>
-          <section className="tr-section">
+          </fieldset>
+        </form>
+        <section className="tr-section tr-message-tools">
+          <fieldset className="tr-fields" disabled={busy}>
             <h2>Messages &amp; photos</h2>
-            <p>Choose a message to enable its photos. Each photo has its own checkbox.</p>
+            <p className="tr-copy">Choose a message to enable its photos. Each photo has its own checkbox.</p>
             <div className="tr-list-actions">
               <button type="button" className="tr-text-button" onClick={() => addTurns(eligible.map((turn) => turn.id))}>Select all messages</button>
               <button type="button" className="tr-text-button" disabled={!turnIds.size} onClick={() => { setTurns(new Set()); setPhotos(new Set()); setError('') }}>Clear selection</button>
             </div>
             {eligible.length > 0 && <RangePicker turns={eligible} add={addTurns} />}
-            <div className="tr-choices">
-              {eligible.slice(page * pageSize, (page + 1) * pageSize).map((turn, index) => {
-                const selected = turnIds.has(turn.id)
-                const photos = byTurn.get(turn.id) ?? []
-                const position = page * pageSize + index + 1
-                return <div key={turn.id} className={`tr-choice${selected ? ' tr-chosen' : ''}`}>
-                  <label className="tr-message-check">
-                    <input type="checkbox" checked={selected} onChange={() => toggleTurn(turn)} aria-label={`Select message ${position} from ${turn.name}`} />
-                    <span><b>{turn.name}</b> <small>Message {position}{turn.variant === undefined ? '' : ` · Reply ${turn.variant + 1}`}</small>
-                      <span className="tr-text">{shownText(turn) || 'Photo message'}</span>
-                    </span>
-                  </label>
-                  {photos.length > 0 && <div className="tr-photo-checks">{photos.map((placement, i) =>
-                    <label key={placement.id} className="tr-photo-check">
-                      <input type="checkbox" disabled={!selected} checked={photoIds.has(placement.id)} onChange={() => togglePhoto(placement)} aria-label={`Select photo ${i + 1} on message ${position}`} />
-                      <Thumbnail file={placement.file} label="" />
-                      <span>Photo {i + 1}</span>
-                    </label>)}</div>}
-                </div>
-              })}
-            </div>
-            {!eligible.length && <p>No visible conversation messages are available to select.</p>}
-            <Pager count={eligible.length} page={page} onChange={setPage} label="Message choices" />
-          </section>
-        </fieldset>
-        <aside className="tr-summary">
-          <h2>Your selection</h2>
-          {!onTransfer && minxImportLive && <p className="tr-credit-offer">{minxImportOffer}</p>}
+          </fieldset>
+        </section>
+        <aside className="tr-summary tr-selection-summary" aria-label="Your selection">
+          <h2 aria-hidden="true">Your selection</h2>
           <div className="tr-metrics" aria-live="polite"><div><b>{turnIds.size}</b><span>Messages</span></div><div><b>{photoIds.size}</b><span>Photos</span></div></div>
-          <p>Minx accepts fictional characters ages 20–120. On Minx, you can confirm an AI age check of the selected dialogue and pictures.</p>
           {error && <p role="alert" className="tr-warning">{error}</p>}
           <button type="submit" form={formId} className="ca-btn ca-btn-primary" disabled={busy || !turnIds.size}>{busy ? 'Preparing preview…' : 'Review selection'} <span aria-hidden="true">→</span></button>
         </aside>
+        <fieldset className="tr-fields tr-message-choices" disabled={busy} aria-label="Message choices">
+          <div className="tr-choices">
+            {eligible.slice(page * pageSize, (page + 1) * pageSize).map((turn, index) => {
+              const selected = turnIds.has(turn.id)
+              const photos = byTurn.get(turn.id) ?? []
+              const position = page * pageSize + index + 1
+              return <div key={turn.id} className={`tr-choice${selected ? ' tr-chosen' : ''}`}>
+                <label className="tr-message-check">
+                  <input type="checkbox" checked={selected} onChange={() => toggleTurn(turn)} aria-label={`Select message ${position} from ${turn.name}`} />
+                  <span><b>{turn.name}</b> <small>Message {position}{turn.variant === undefined ? '' : ` · Reply ${turn.variant + 1}`}</small>
+                    <span className="tr-text">{shownText(turn) || 'Photo message'}</span>
+                  </span>
+                </label>
+                {photos.length > 0 && <div className="tr-photo-checks">{photos.map((placement, i) =>
+                  <label key={placement.id} className="tr-photo-check">
+                    <input type="checkbox" disabled={!selected} checked={photoIds.has(placement.id)} onChange={() => togglePhoto(placement)} aria-label={`Select photo ${i + 1} on message ${position}`} />
+                    <Thumbnail file={placement.file} label="" />
+                    <span>Photo {i + 1}</span>
+                  </label>)}</div>}
+              </div>
+            })}
+          </div>
+          {!eligible.length && <p>No visible conversation messages are available to select.</p>}
+          <Pager count={eligible.length} page={page} onChange={setPage} label="Message choices" />
+        </fieldset>
       </div>}
   </section>
 }
@@ -308,6 +312,7 @@ export function TransferPreview({ transfer, onBack, onTransfer, omissions }: Pre
   const [attempt, setAttempt] = useState(0)
   const [page, setPage] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
+  const downloadLink = useRef<HTMLAnchorElement>(null)
   const url = useLocalUrl(download)
   const photoIndex = useMemo(() => new Map(manifest.photos.map((photo) => [photo.id, photo])), [manifest.photos])
   useEffect(() => { heading.current?.focus() }, [])
@@ -336,7 +341,39 @@ export function TransferPreview({ transfer, onBack, onTransfer, omissions }: Pre
       <h1 tabIndex={-1} ref={heading}>Review your transfer</h1>
       <p>These are the character details, words and pictures in your Minx transfer.</p>
     </div>
-    <div className="tr-layout">
+    <div className="tr-layout tr-preview-layout">
+      <aside className="tr-summary">
+        <h2>Transfer contents</h2>
+        {handoffLive && <p className="tr-credit-offer">{minxImportOffer}</p>}
+        <div className="tr-metrics"><div><b>{manifest.thread.messages.length}</b><span>Messages</span></div><div><b>{manifest.photos.length}</b><span>Photos</span></div></div>
+        <p>{onTransfer
+          ? 'Continue to see the cost and AI age-check details.'
+          : handoffLive ? 'Save your transfer and choose it from Downloads on Minx. You’ll confirm before sending anything.' : 'Save a Minx transfer for the upcoming account importer. The selection stays on your device.'}</p>
+        {error && <p role="alert" className="tr-warning">{error}</p>}
+        {onTransfer
+          ? <button type="button" className="ca-btn ca-btn-primary" disabled={submitting} onClick={continueToHost}>{submitting ? 'Opening confirmation…' : 'Continue to Minx confirmation'} <span aria-hidden="true">→</span></button>
+          : url ? <div className="tr-handoff">
+            {handoffLive && <a className="ca-btn ca-btn-primary" href={minxTransferImportUrl} target="_blank" rel="noopener noreferrer"
+              referrerPolicy="no-referrer" onClick={startedDownload ? undefined : () => downloadLink.current?.click()}>
+              {startedDownload ? 'Open Minx import' : 'Save and open Minx'} <span aria-hidden="true">↗</span>
+            </a>}
+            <a ref={downloadLink} className={handoffLive ? 'ca-btn' : 'ca-btn ca-btn-primary'} href={url} download="selected-chat.minx.zip"
+              onClick={() => setStartedDownload(true)}>{handoffLive ? 'Save Minx transfer only' : 'Save Minx transfer'} <span aria-hidden="true">↓</span></a>
+          </div> : error ? <button type="button" className="ca-btn" onClick={() => setAttempt(attempt + 1)}>Retry download</button>
+            : <p role="status">Preparing download…</p>}
+        {startedDownload && !onTransfer && <p role="status">{handoffLive
+          ? <>On Minx, choose <strong>selected-chat.minx.zip</strong> from Downloads.</>
+          : 'Your transfer is ready to keep. Account import on Minx is coming soon.'}</p>}
+        {omissions && <div className="tr-local-summary">
+          <h3>Staying in your archive</h3>
+          <p>{[plural(omissions.messages, 'message'), plural(omissions.photos, 'attached photo'), plural(omissions.missing, 'unfilled photo slot'), plural(omissions.alternatives, 'alternate reply', 'alternate replies'), plural(omissions.originals, 'original file')].join(' · ')}</p>
+          {(omissions.hidden > 0 || omissions.unsupported > 0) && <p>The archive includes {[
+            omissions.hidden > 0 ? plural(omissions.hidden, 'hidden message') : '',
+            omissions.unsupported > 0 ? plural(omissions.unsupported, 'other attachment') : ''
+          ].filter(Boolean).join(' · ')}.</p>}
+          <p>Source metadata and any card portrait stay local. Selected photos appear below their message in Minx.</p>
+        </div>}
+      </aside>
       <div className="tr-editor">
         <section className="tr-section">
           <h2>{manifest.character.name}</h2>
@@ -366,34 +403,6 @@ export function TransferPreview({ transfer, onBack, onTransfer, omissions }: Pre
           <Pager count={manifest.thread.messages.length} page={page} onChange={setPage} label="Preview messages" />
         </section>
       </div>
-      <aside className="tr-summary">
-        <h2>Transfer contents</h2>
-        {handoffLive && <p className="tr-credit-offer">{minxImportOffer}</p>}
-        <div className="tr-metrics"><div><b>{manifest.thread.messages.length}</b><span>Messages</span></div><div><b>{manifest.photos.length}</b><span>Photos</span></div></div>
-        {omissions && <div className="tr-local-summary">
-          <h3>Staying in your archive</h3>
-          <p>{[plural(omissions.messages, 'message'), plural(omissions.photos, 'attached photo'), plural(omissions.missing, 'unfilled photo slot'), plural(omissions.alternatives, 'alternate reply', 'alternate replies'), plural(omissions.originals, 'original file')].join(' · ')}</p>
-          {(omissions.hidden > 0 || omissions.unsupported > 0) && <p>The archive includes {[
-            omissions.hidden > 0 ? plural(omissions.hidden, 'hidden message') : '',
-            omissions.unsupported > 0 ? plural(omissions.unsupported, 'other attachment') : ''
-          ].filter(Boolean).join(' · ')}.</p>}
-          <p>Source metadata and any card portrait stay local. Selected photos appear below their message in Minx.</p>
-        </div>}
-        <p>{onTransfer
-          ? 'Continue to the Minx confirmation screen to see the cost and AI age-check details.'
-          : handoffLive ? 'Download your selection, then open Minx and choose the file. You’ll see the cost and confirm before sending it for an AI age check.' : 'Save a Minx transfer for the upcoming account importer. The selection stays on your device.'}</p>
-        {error && <p role="alert" className="tr-warning">{error}</p>}
-        {onTransfer
-          ? <button type="button" className="ca-btn ca-btn-primary" disabled={submitting} onClick={continueToHost}>{submitting ? 'Opening confirmation…' : 'Continue to Minx confirmation'} <span aria-hidden="true">→</span></button>
-          : url ? <a className={startedDownload && handoffLive ? 'ca-btn' : 'ca-btn ca-btn-primary'} href={url} download="selected-chat.minx.zip" onClick={() => setStartedDownload(true)}>Save Minx transfer <span aria-hidden="true">↓</span></a>
-            : error ? <button type="button" className="ca-btn" onClick={() => setAttempt(attempt + 1)}>Retry download</button>
-              : <p role="status">Preparing download…</p>}
-        {startedDownload && !onTransfer && !handoffLive && <p>Your transfer is ready to keep. Account import on Minx is coming soon.</p>}
-        {startedDownload && handoffLive && <div className="tr-handoff">
-          <p role="status">Choose <strong>selected-chat.minx.zip</strong> from your downloads on Minx.</p>
-          <a className="ca-btn ca-btn-primary" href={minxImportUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open Minx import <span aria-hidden="true">↗</span></a>
-        </div>}
-      </aside>
     </div>
   </section>
 }

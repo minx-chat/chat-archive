@@ -13,6 +13,7 @@ import { gardenPhoto } from '../fixtures/garden-photo.ts'
 const candyUrl = 'https://candy.ai/ai-girlfriend/kara-prescott'
 const sourceOrigin = new URL(candyUrl).origin
 const cdnOrigin = 'https://cdn.candy.ai'
+const minxTransferUrl = 'https://minx.chat/import?transfer=1'
 const liveMinxImport = process.env.VITE_MINX_IMPORT_LIVE === 'true'
 const assetPath = '/synthetic-archive-fixtures/'
 const pageAssets = [
@@ -99,11 +100,34 @@ async function expectConversation(page) {
   await expect(page.getByRole('button', { name: 'Save archive', exact: true })).toBeEnabled()
 }
 
-async function run(imageOrigin) {
+async function expectResultChoices(prep, offerAvailable) {
+  const primaryClass = /(?:^|\s)primary(?:\s|$)/
+  const read = prep.getByRole('button', { name: 'Open Chat Archive', exact: true })
+  const download = prep.getByRole('link', { name: 'Download archive', exact: true })
+  const offer = prep.getByRole('region', { name: 'Minx import offer' })
+  await prep.setViewportSize({ width: 360, height: 740 })
+  await expect(read).toBeEnabled()
+  await expect(download).toBeVisible()
+  if (offerAvailable) {
+    const action = offer.getByRole('button', { name: 'Import to Minx', exact: true })
+    await expect(action).toBeInViewport()
+    await expect(action).toHaveClass(primaryClass)
+    await expect(read).not.toHaveClass(primaryClass)
+    await expect(action).toHaveAccessibleDescription(/stays on this device until you confirm on Minx/i)
+    assert.ok((await action.boundingBox()).y < (await read.boundingBox()).y, 'Import should appear before the archive alternatives')
+  } else {
+    await expect(offer).toHaveCount(0)
+    await expect(read).toHaveClass(primaryClass)
+  }
+  await expect.poll(() => prep.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+}
+
+async function run(imageOrigin, group = false) {
   await inInstalledBrowser(async ({ browserContext, sourcePage, prepare, downloadArchive, openOffline, viewerOrigin }) => {
     const originalHtml = await readFile(new URL('./candy-conversation.html', import.meta.url), 'utf8')
     const photoPath = assetPath + 'lantern-sketch.png'
-    const html = originalHtml.replace('src="' + photoPath + '"', 'src="' + imageOrigin + photoPath + '"')
+    const sourceHtml = group ? originalHtml.replace('>Juniper</h1>', '>Juniper, Fern</h1>') : originalHtml
+    const html = sourceHtml.replace('src="' + photoPath + '"', 'src="' + imageOrigin + photoPath + '"')
     const photo = gardenPhoto()
     // Use visibly different pixels in the profile and gallery at the same
     // dimensions. A reshaped filename or a fresh PNG encoding cannot hide
@@ -117,7 +141,7 @@ async function run(imageOrigin) {
       context.fillRect(0, 0, canvas.width, canvas.height)
       return canvas.toDataURL('image/png').split(',')[1]
     }), 'base64')
-    const logs = [], sourceReads = [], viewerRequests = []
+    const logs = [], sourceReads = [], viewerRequests = [], handoffRequests = []
     let disallowedCount = 0, sentCredential = false
     let captureStarted = false, openingViewer = false
     browserContext.on('console', message => logs.push(message.text()))
@@ -129,6 +153,10 @@ async function run(imageOrigin) {
       const url = new URL(route.request().url())
       if (openingViewer) viewerRequests.push(url.origin)
       if (url.origin === viewerOrigin) return route.continue()
+      if (url.href === minxTransferUrl) {
+        handoffRequests.push([route.request().method(), route.request().postData()])
+        return route.fulfill({ contentType: 'text/html', body: '<title>Minx import test</title><link rel="icon" href="data:,">' })
+      }
       if (url.href === candyUrl && !captureStarted) return route.fulfill({ contentType: 'text/html;charset=utf-8', body: html })
       const name = url.pathname.slice(assetPath.length)
       const expectedOrigin = name === 'lantern-sketch.png' ? imageOrigin : sourceOrigin
@@ -156,7 +184,8 @@ async function run(imageOrigin) {
     await expect(prep.locator('#messages')).toHaveText('4')
     await expect(prep.locator('#photos')).toHaveText('1')
     await expect(prep.locator('#missing')).toHaveText('2')
-    if (!liveMinxImport) await expect(prep.getByRole('button', { name: 'Import to Minx', exact: true })).toHaveCount(0)
+    await expectResultChoices(prep, liveMinxImport && !group)
+    if (group) return
     const notice = await prep.locator('#notice').innerText()
     const visiblePixels = notice.includes('1 image was saved from visible pixels as PNG.')
     assert.equal(visiblePixels, imageOrigin === sourceOrigin, 'The preparation notice must describe the recovery path used')
@@ -213,15 +242,39 @@ async function run(imageOrigin) {
       await expect(main.getByRole('heading', { level: 1, name: 'Import to Minx', exact: true })).toBeVisible()
       await expect(main.getByText(/100 free credits/i)).toBeVisible()
       await expect(main.getByText(/once per account/i)).toBeVisible()
-      await expect(main.getByRole('checkbox', { name: 'Select message 2 from Juniper', exact: true })).toBeVisible()
-      await expect(main.getByRole('button', { name: 'Review selection', exact: true })).toBeVisible()
+      await main.getByRole('spinbutton', { name: 'Character age' }).fill('28')
+      await main.getByRole('checkbox', { name: 'Select message 2 from Juniper', exact: true }).check()
+      await main.getByRole('checkbox', { name: 'Select photo 1 on message 2', exact: true }).check()
+      await main.getByRole('button', { name: 'Review selection', exact: true }).click()
+      const handoff = main.getByRole('link', { name: 'Save and open Minx', exact: true })
+      await expect(handoff).toBeVisible()
       openingViewer = false
       assert.ok(importPrep.url().startsWith('chrome-extension://'), 'Import selection must open inside the extension')
       assert.equal(browserContext.pages().length, tabsBeforeImport, 'Import selection should reuse the preparation tab')
-      assert.deepEqual(viewerRequests, [], 'Opening the archive or import selection should need no network request')
-      assert.equal(importDownloads, 0, 'Opening import selection should not download the archive')
-      assert.equal(importFilePickers, 0, 'Opening import selection should not ask for a file')
-      console.log('The enabled Minx import opens the prepared chat and credit offer locally before any handoff.')
+      assert.deepEqual(viewerRequests, [], 'Archive reading and preparing a transfer should stay offline')
+      assert.deepEqual(handoffRequests, [], 'Preparing a transfer should not contact Minx')
+      assert.equal(importDownloads, 0, 'Preparing a transfer should not start a download')
+      assert.equal(importFilePickers, 0, 'Preparing a transfer should not ask for a file')
+
+      const [download, minxTab] = await Promise.all([
+        importPrep.waitForEvent('download'),
+        importPrep.waitForEvent('popup'),
+        handoff.click(),
+      ])
+      assert.equal(importDownloads, 1)
+      assert.equal(download.suggestedFilename(), 'selected-chat.minx.zip')
+      const files = unzipSync(await readFile(await download.path()))
+      const transfer = JSON.parse(Buffer.from(files['import.json']).toString('utf8'))
+      assert.deepEqual(transfer.thread.messages, [{ role: 'assistant', text: sourceText[1], photoIds: ['p1'] }])
+      assert.equal(transfer.photos.length, 1)
+      const mediaPath = 'media/' + transfer.photos[0].sha256
+      assert.deepEqual(Object.keys(files).sort(), ['import.json', mediaPath])
+      assert.equal(sha(files[mediaPath]), transfer.photos[0].sha256)
+      await minxTab.waitForURL(minxTransferUrl)
+      assert.equal(await minxTab.evaluate(() => window.opener), null, 'The Minx tab must have no opener')
+      assert.deepEqual(handoffRequests, [['GET', null]], 'The handoff should only open the Minx page')
+      assert.equal(importFilePickers, 0, 'The handoff should not prompt to choose a file in the extension')
+      console.log('The enabled Minx import prepares the selection locally, then downloads the transfer and opens Minx with one click.')
     }
 
     assert.equal(disallowedCount, 0, 'Unknown or external source request was attempted')
@@ -234,5 +287,6 @@ async function run(imageOrigin) {
 
 await verifyInstalledHistory()
 await run(sourceOrigin)
+if (liveMinxImport) await run(sourceOrigin, true)
 await run(cdnOrigin)
 await verifyLifelike()

@@ -36,10 +36,18 @@
 .ca-transfer .tr-header h1:focus { outline: none; }
 .ca-transfer .tr-header p { max-width: 57ch; margin: .85rem 0 0; color: var(--ca-muted, #d5bbc8); }
 .ca-transfer .tr-layout { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(15rem, 1fr); gap: clamp(1.25rem, 4vw, 3rem); align-items: start; }
+.ca-transfer .tr-selection-layout { grid-template-areas: "character summary" "tools summary" "choices summary"; row-gap: 0; }
+.ca-transfer .tr-character-fields { grid-area: character; }
+.ca-transfer .tr-message-tools { grid-area: tools; margin-top: 2.25rem; }
+.ca-transfer .tr-message-choices { grid-area: choices; }
+.ca-transfer .tr-summary { grid-area: summary; }
+.ca-transfer .tr-preview-layout { grid-template-areas: "editor summary"; }
+.ca-transfer .tr-preview-layout .tr-editor { grid-area: editor; }
 .ca-transfer .tr-editor { display: grid; border: none; min-width: 0; margin: 0; padding: 0; gap: 2.25rem; }
+.ca-transfer .tr-fields { min-width: 0; border: 0; margin: 0; padding: 0; }
 .ca-transfer .tr-section { border-top: 1px solid var(--ca-border, #583e4b); padding-top: 1.25rem; min-width: 0; }
 .ca-transfer :is(.tr-section, .tr-summary) h2 { font: 500 clamp(1.6rem, 3.3vw, 2.25rem)/1.16 var(--ca-serif, Georgia, serif); letter-spacing: -.035em; margin: 0 0 1rem; }
-.ca-transfer :is(.tr-section, .tr-summary) > p { color: var(--ca-muted, #d5bbc8); margin: .75rem 0 1rem; }
+.ca-transfer .tr-copy, .ca-transfer .tr-summary > p { color: var(--ca-muted, #d5bbc8); margin: .75rem 0 1rem; }
 .ca-transfer .tr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .ca-transfer .tr-profile-fields { grid-template-columns: minmax(0, 1fr) minmax(6rem, 8rem); }
 .ca-transfer .tr-field { display: block; min-width: 0; margin: 0 0 1rem; font-size: .88rem; font-weight: 650; }
@@ -81,6 +89,7 @@
 .ca-transfer .tr-metrics b { font: 500 2rem/1.1 var(--ca-serif, Georgia, serif); }
 .ca-transfer .tr-metrics span { margin-top: .25rem; color: var(--ca-muted, #d5bbc8); font-size: .8rem; }
 .ca-transfer .tr-warning, .ca-transfer .tr-summary > p.tr-warning { padding: .8rem; border: 1px solid #b97787; border-radius: .5rem; color: #ffd6df; }
+.ca-transfer .tr-selection-summary > .ca-btn { margin-top: 1rem; }
 .ca-transfer .tr-metadata { margin: 0; }
 .ca-transfer .tr-metadata div + div { margin-top: 1rem; }
 .ca-transfer .tr-metadata dt { color: var(--ca-muted, #d5bbc8); font-size: .82rem; }
@@ -93,10 +102,24 @@
 .ca-transfer .tr-local-summary { margin: 1rem 0; padding-bottom: .1rem; border-bottom: 1px solid var(--ca-border, #583e4b); }
 .ca-transfer .tr-local-summary h3 { margin: 0; font-size: .9rem; }
 .ca-transfer .tr-local-summary p { color: var(--ca-muted, #d5bbc8); margin: .45rem 0 .7rem; }
-.ca-transfer .tr-handoff p { color: var(--ca-muted, #d5bbc8); }
+.ca-transfer .tr-handoff { display: grid; gap: .55rem; }
 @media (max-width: 740px) {
   .ca-transfer .tr-layout { grid-template-columns: minmax(0, 1fr); }
+  .ca-transfer .tr-selection-layout { grid-template-areas: "character" "tools" "summary" "choices"; }
+  .ca-transfer .tr-preview-layout { grid-template-areas: "summary" "editor"; }
   .ca-transfer .tr-summary { position: static; }
+  .ca-transfer .tr-selection-summary {
+    position: sticky; top: .5rem; z-index: 2;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .55rem;
+    margin: .45rem 0 .8rem; padding: .55rem .65rem; box-shadow: 0 .4rem 1rem #100b1060;
+  }
+  .ca-transfer .tr-selection-summary > h2 { display: none; }
+  .ca-transfer .tr-selection-summary .tr-metrics { border: 0; padding: 0; gap: .35rem; }
+  .ca-transfer .tr-selection-summary .tr-metrics b { font-size: 1.35rem; }
+  .ca-transfer .tr-selection-summary .tr-metrics span { margin-top: .1rem; }
+  .ca-transfer .tr-selection-summary > .tr-warning { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+  .ca-transfer .tr-selection-summary > .ca-btn { margin: 0; }
+  .ca-transfer .tr-message-choices :is(input, button) { scroll-margin-block-start: 6rem; }
 }
 @media (max-width: 400px) {
   .ca-transfer .tr-two { gap: .65rem; }

@@ -123,7 +123,7 @@ test('repair and reopen a private archive offline, then review only selected dia
   const handoff = reopened.getByRole('link', { name: 'Open Minx import', exact: true })
   if (minxImportLive) {
     await expect(handoff).toBeVisible()
-    await expect(handoff).toHaveAttribute('href', 'https://minx.chat/import')
+    await expect(handoff).toHaveAttribute('href', 'https://minx.chat/import?transfer=1')
   } else {
     await expect(handoff).toHaveCount(0)
   }
@@ -137,6 +137,52 @@ test('repair and reopen a private archive offline, then review only selected dia
   expect(Buffer.from(transfer.entries[onlyPhoto]).includes(Buffer.from(privatePhotoComment))).toBe(false)
   for (const excluded of ['my-private-garden.png', 'squares.png', 'circles.png', 'garden-sillytavern', 'I tried two squares.', 'Save a corner for mint.', 'Did you draw a plan']) expect(body).not.toContain(excluded)
   expect(requests).toEqual([])
+})
+
+test('long mobile transfers keep review and the next step within reach', async ({ page, context }, info) => {
+  test.skip(info.project.name !== 'mobile' || !minxImportLive, 'The phone layout and live Minx handoff are under test')
+  const destination = 'https://minx.chat/import?transfer=1'
+  const minxRequests: string[] = []
+  await context.route('https://minx.chat/**', route => {
+    minxRequests.push(route.request().url())
+    return route.fulfill({ contentType: 'text/html', body: '<title>Minx import test</title>' })
+  })
+  await page.goto('/')
+  const turns = Array.from({ length: 50 }, (_, index) => ({
+    name: index % 2 === 0 ? 'Robin' : 'Fern',
+    is_user: index % 2 === 0,
+    is_system: false,
+    mes: 'Fictional journal note about winter flowers. '.repeat(5).trim(),
+  }))
+  const jsonl = [{ character_name: 'Fern', user_name: 'Robin', create_date: 'fixture' }, ...turns]
+    .map(row => JSON.stringify(row)).join('\n')
+  await choose(page, page.getByRole('button', { name: 'Open chat export', exact: true }), {
+    name: 'long-fictional-chat.jsonl', mimeType: 'application/json', buffer: Buffer.from(jsonl),
+  })
+  await page.getByRole('button', { name: 'Import to Minx', exact: true }).click()
+  await page.getByRole('spinbutton', { name: 'Character age' }).fill('30')
+  await page.getByRole('button', { name: 'Select all messages' }).click()
+  const review = page.getByRole('button', { name: 'Review selection', exact: true })
+  await expect(review).toBeInViewport()
+  await page.getByRole('checkbox', { name: 'Select message 25 from Robin', exact: true }).scrollIntoViewIfNeeded()
+  await expect(review).toBeInViewport()
+  await review.click()
+
+  const saveAndOpen = page.getByRole('link', { name: 'Save and open Minx', exact: true })
+  await expect(saveAndOpen).toBeInViewport()
+  const downloadOnly = page.getByRole('link', { name: 'Save Minx transfer only', exact: true })
+  await expect(downloadOnly).toBeInViewport()
+  expect(minxRequests).toEqual([])
+  const [newTab, transfer] = await Promise.all([
+    page.waitForEvent('popup'),
+    download(page, saveAndOpen, info, 'selected-chat.minx.zip'),
+  ])
+  await newTab.waitForURL(destination)
+  expect(await newTab.evaluate(() => window.opener)).toBeNull()
+  expect(minxRequests).toEqual([destination])
+  expect(JSON.parse(Buffer.from(transfer.entries['import.json']).toString()).thread.messages).toHaveLength(50)
+  await expect(page.getByRole('link', { name: 'Open Minx import', exact: true })).toBeInViewport()
+  await expect(downloadOnly).toBeInViewport()
 })
 
 test('read the Berry fixture in conversation order and recover from a bad file', async ({ page, context }) => {

@@ -14,6 +14,7 @@ const imageResponse = () => new Response(png, {headers:{'content-type':'image/pn
 
 class PopupControl extends EventTarget {
   textContent = ''
+  classList = { toggle: vi.fn() }
   constructor(readonly id: string, public hidden: boolean) { super() }
 }
 

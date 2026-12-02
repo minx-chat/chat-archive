@@ -23,6 +23,7 @@ export interface AppProps {
   assetBase?: string
   initialSession?: Session
   startTransfer?: boolean
+  preferTransferFile?: boolean
 }
 
 const inputs: Record<FileKind, { label: string; accept: string }> = {
@@ -89,7 +90,8 @@ function CardSummary({ card, files }: { card: Card; files: readonly File[] }) {
   )
 }
 
-function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer }: AppProps) {
+function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer, preferTransferFile }: AppProps) {
+  const showTransferFirst = Boolean(onTransfer && preferTransferFile)
   const [session, setSession] = useState<Session | null>(initialSession ?? null)
   const [externalTransfer, setExternalTransfer] = useState<TransferBundle | null>(null)
   const [copyEntry, setCopyEntry] = useState<CopyEntry | null>(null)
@@ -186,6 +188,10 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
       } else if (kind === 'transfer') {
         const bundle = await openTransfer(file)
         setExternalTransfer(bundle)
+        if (preferTransferFile && onTransfer) {
+          await onTransfer(bundle)
+          return
+        }
       } else {
         let next: Session
         if (kind === 'archive') next = await openArchive(file)
@@ -353,7 +359,7 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
                 }
                 const name = file.name.toLowerCase()
                 const kind =
-                  name.endsWith('.minx.zip') && onTransfer
+                  onTransfer && /\.minx(?: \(\d+\)| \d+)?\.zip$/.test(name)
                     ? 'transfer'
                     : name.endsWith('.zip')
                       ? 'archive'
@@ -364,18 +370,27 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
             >
               <div className="ca-hero-copy">
                 <h1 id="ca-hero-title">
-                  Keep the whole
-                  <br />
-                  <em>conversation.</em>
+                  {showTransferFirst ? 'Open your Minx transfer' : <>
+                    Keep the whole
+                    <br />
+                    <em>conversation.</em>
+                  </>}
                 </h1>
                 <p>
-                  Open a chat export or bring your copied messages. Put photos back in place and keep a copy you
-                  can read offline.
+                  {showTransferFirst
+                    ? 'Choose the .minx.zip file you just saved. Review it on this device before you send it to Minx.'
+                    : 'Open a chat export or bring your copied messages. Put photos back in place and keep a copy you can read offline.'}
                 </p>
                 <div className="ca-hero-actions">
+                  {showTransferFirst && (
+                    <button type="button" className="ca-btn ca-btn-primary" disabled={!!busy} onClick={() => choose('transfer')}>
+                      <Icon name="upload" />
+                      Choose transfer file
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="ca-btn ca-btn-primary"
+                    className={showTransferFirst ? 'ca-btn' : 'ca-btn ca-btn-primary'}
                     disabled={!!busy}
                     onClick={() => choose('chat')}
                   >
@@ -395,11 +410,11 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
                   <div className="ca-import-offer">
                     <p>{minxImportOffer}</p>
                     <a className="ca-inline-action" href={minxImportUrl} target="_blank" rel="noopener noreferrer">
-                      Import to Minx <Icon name="arrow" size={16} />
+                      Open a chat export on Minx <Icon name="arrow" size={16} />
                     </a>
                   </div>
                 )}
-                {onTransfer && (
+                {onTransfer && !showTransferFirst && (
                   <button
                     type="button"
                     className="ca-inline-action"

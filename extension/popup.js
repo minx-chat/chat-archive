@@ -243,8 +243,10 @@ async function build(data, signal) {
   ui.heading.textContent = 'Your archive is ready'
   ui.intro.hidden = true
   ui.result.hidden = false
-  ui['minx-offer'].hidden = !minxImportLive || !data.solo
-  say('Open Chat Archive to read this chat, or download the ZIP to keep a copy.')
+  const offerAvailable = minxImportLive && data.solo
+  ui['minx-offer'].hidden = !offerAvailable
+  ui['open-archive'].classList.toggle('primary', !offerAvailable)
+  say('')
   const notes = []
   if (data.diagnostics?.skippedRows) notes.push(data.diagnostics.skippedRows.toLocaleString() + ' unsupported message rows were skipped.')
   if (historyReport && historyReport.loadedCount !== packed.messageCount) {
@@ -365,7 +367,7 @@ async function workspace() {
     ui['minx-reward'].textContent = minxImportOffer
     ui['minx-import'].addEventListener('click', () => { void openPreparedArchive(true) })
   }
-  ui.download.addEventListener('click', () => { say('Download started. Select Open Chat Archive to read the ZIP.') })
+  ui.download.addEventListener('click', () => { say('Download started. You can keep working on this copy in Chat Archive.') })
   await run(loadOlder)
 }
 

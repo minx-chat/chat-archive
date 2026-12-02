@@ -24,8 +24,8 @@ body.workspace { width: 100%; min-height: 100vh; display: grid; align-items: sta
 .panel dt { font-size: 12px; color: #d4bdca; }
 .panel dd { margin: 0; font-size: 24px; font-weight: 600; }
 .archive-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.minx-offer { margin-top: 18px; padding: 4px 14px 14px; border: 1px solid #795e70; border-radius: 8px; background: #362630; }
-.minx-offer p { font-weight: 650; }
-.minx-offer button { color: #2d1521; border-color: transparent; background: #ffb0ca; }
+.minx-offer { margin-bottom: 16px; padding: 14px; border: 1px solid #795e70; border-radius: 8px; background: #362630; }
+.minx-offer .minx-reward { margin: 0 0 12px; color: #fff4f8; font-weight: 650; }
+.minx-offer .help { margin: 9px 0 0; }
 .panel footer { margin-top: 20px; border-top: 1px solid #4e3b49; padding-top: 12px; }
 [hidden] { display: none !important; }
