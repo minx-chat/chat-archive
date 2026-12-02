@@ -181,11 +181,12 @@ export async function captureCandyChat(verifyUrl) {
       if (photos.some(photo => photo.url === verifyUrl)) return true
       continue
     }
-    const paragraphs = [...content.querySelectorAll('p')].filter(p =>
+    const candidates = [...content.querySelectorAll('p')]
+    const paragraphs = candidates.filter(p =>
       !p.closest(controls) && visible(p) && !obscured(p) && intersects(p, row) &&
       (!p.closest(vaultSelector) || !covered(p, row)))
-    const text = paragraphs.length ? paragraphs.map(renderedText).filter(Boolean).join('\n\n') :
-      alternative ? renderedText(alternative) : ''
+    const text = candidates.length ? paragraphs.map(renderedText).filter(Boolean).join('\n\n') :
+      alternative && !alternative.closest(vaultSelector) && !alternative.querySelector(vaultSelector) ? renderedText(alternative) : ''
     if (exceeded) return captureLimit
     if (!text && !photos.length) {
       result.diagnostics.skippedRows++

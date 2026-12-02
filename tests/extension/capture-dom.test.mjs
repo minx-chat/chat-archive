@@ -61,6 +61,11 @@ test('excludes hidden and obscured descendants, controls and covered media', asy
         '<div style="position:absolute;inset:0;background:black;pointer-events:none">Restricted</div>')
       document.querySelector('#message_702 .premium-photo').style.position = 'relative'
       document.querySelector('#message_id_703').style.display = 'none'
+      const extra = document.createElement('article')
+      extra.id = 'message_id_999'
+      extra.className = 'user-response'
+      extra.innerHTML = '<div data-messages--message-alternative-target="content"><div id="creator_vault_offer_9" style="position:relative"><p>CANARY</p><div style="position:absolute;inset:0;background:black">Unlock</div></div></div>'
+      document.querySelector('#messages-list').append(extra)
     })
     const snapshot = await page.evaluate(captureCandyChat)
     assert.equal(snapshot.turns.length, 3)

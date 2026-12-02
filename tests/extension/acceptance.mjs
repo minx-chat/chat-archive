@@ -209,15 +209,25 @@ async function run(imageOrigin) {
     const photoPath = assetPath + 'lantern-sketch.png'
     const html = originalHtml.replace('src="' + photoPath + '"', 'src="' + imageOrigin + photoPath + '"')
     const photo = gardenPhoto()
-    // A second valid project-owned raster allows the test to detect accidental
-    // inclusion of a face or gallery preview even if its filename is removed.
-    const excludedPhoto = await readFile(path.join(root, 'tests/fixtures/upstream/sillytavern-1.19.1-fern-atlas.png'))
     browserContext = await chromium.launchPersistentContext(path.join(scratch, 'profile'), {
       channel: 'chromium', headless: true, acceptDownloads: true, serviceWorkers: 'block',
       args: ['--disable-extensions-except=' + unpacked, '--load-extension=' + unpacked, '--disable-background-networking',
         '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
     })
     browserContext.setDefaultTimeout(15_000)
+    const sourcePage = browserContext.pages()[0] ?? await browserContext.newPage()
+    // Use visibly different pixels in the profile and gallery at the same
+    // dimensions. A reshaped filename or a fresh PNG encoding cannot hide
+    // substitution of one of these display-only pictures.
+    const excludedPhoto = Buffer.from(await sourcePage.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 120
+      canvas.height = 80
+      const context = canvas.getContext('2d')
+      context.fillStyle = '#294c7a'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL('image/png').split(',')[1]
+    }), 'base64')
     const logs = [], sourceReads = []
     let disallowedCount = 0, sentCredential = false
     let captureStarted = false
@@ -247,7 +257,6 @@ async function run(imageOrigin) {
       disallowedCount++
       return route.abort('blockedbyclient')
     })
-    const sourcePage = browserContext.pages()[0] ?? await browserContext.newPage()
     await sourcePage.goto(candyUrl, { waitUntil: 'networkidle' })
     await expect(sourcePage.locator('#message_702 img')).toHaveJSProperty('naturalWidth', 120)
     await sourcePage.bringToFront()
