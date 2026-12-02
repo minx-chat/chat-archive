@@ -11,6 +11,8 @@ const upstreamChat = fileURLToPath(new URL('../fixtures/upstream/sillytavern-1.1
 const upstreamCard = fileURLToPath(new URL('../fixtures/upstream/sillytavern-1.19.1-fern-atlas.png', import.meta.url))
 const image = { name: 'my-private-garden.png', mimeType: 'image/png', buffer: gardenPhoto() }
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+const minxImportLive = process.env.VITE_MINX_IMPORT_LIVE === 'true'
+const minxImportAction = minxImportLive ? 'Import to Minx' : 'Continue on Minx'
 
 async function capture(page: Page, info: TestInfo, name: string) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -103,7 +105,13 @@ test('repair and reopen a private archive offline, then review only selected dia
   await expect(restoredSecond).toContainText('Restored photo')
   await expect(restoredSecond.getByRole('img')).toHaveJSProperty('naturalWidth', 120)
   await expect(reopened.getByRole('status').first()).toContainText('Archive checked')
-  await reopened.getByRole('button', { name: 'Continue on Minx' }).click()
+  const offer = reopened.getByRole('complementary', { name: 'Minx import offer' })
+  if (minxImportLive) {
+    await expect(offer).toHaveText('Get 100 free credits after your first successful chat import. Once per account.')
+  } else {
+    await expect(offer).toHaveCount(0)
+  }
+  await reopened.getByRole('button', { name: minxImportAction, exact: true }).click()
   await reopened.getByRole('spinbutton', { name: 'Character age' }).fill('28')
   await expect(reopened.getByRole('button', { name: 'Review selection' })).toBeDisabled()
   await reopened.getByRole('checkbox', { name: 'Select message 2 from Fern' }).check()
@@ -112,6 +120,13 @@ test('repair and reopen a private archive offline, then review only selected dia
   await expect(reopened.getByRole('heading', { name: 'Review your transfer' })).toBeVisible()
   await capture(reopened, info, 'selected-transfer')
   const transfer = await download(reopened, reopened.getByRole('link', { name: 'Save Minx transfer' }), info, 'selected-chat.minx.zip')
+  const handoff = reopened.getByRole('link', { name: 'Open Minx import', exact: true })
+  if (minxImportLive) {
+    await expect(handoff).toBeVisible()
+    await expect(handoff).toHaveAttribute('href', 'https://minx.chat/import')
+  } else {
+    await expect(handoff).toHaveCount(0)
+  }
   const body = Buffer.from(transfer.entries['import.json']).toString('utf8')
   const payload = JSON.parse(body)
   expect(payload.thread.messages).toEqual([{ role: 'assistant', text: 'I drew the beds as three circles.', photoIds: ['p1'] }])

@@ -16,6 +16,7 @@ const fileBytes = Buffer.from(
 )
 const textFile = { name: 'private-cabin-conversation.txt', mimeType: 'text/plain', buffer: fileBytes }
 const photo = { name: 'private-garden-raster.png', mimeType: 'image/png', buffer: gardenPhoto() }
+const minxImportAction = process.env.VITE_MINX_IMPORT_LIVE === 'true' ? 'Import to Minx' : 'Continue on Minx'
 
 async function localOnly(page: Page, context: BrowserContext) {
   await page.goto('/', { waitUntil: 'networkidle' })
@@ -103,7 +104,7 @@ test('Candy.ai text file retains exact original bytes while corrected messages a
   await expect(page.getByRole('status').first()).toContainText('Archive checked')
   await expect(second.getByRole('img')).toHaveJSProperty('naturalWidth', 120)
 
-  await page.getByRole('button', { name: 'Continue on Minx' }).click()
+  await page.getByRole('button', { name: minxImportAction, exact: true }).click()
   await page.getByRole('spinbutton', { name: 'Character age' }).fill('28')
   await page.getByRole('checkbox', { name: 'Select message 2 from Iris' }).check()
   await page.getByRole('checkbox', { name: 'Select photo 1 on message 2' }).check()
@@ -151,7 +152,7 @@ test('OurDream pasted dialogue keeps speaker order, original line endings and or
   await expect(page.getByRole('article', { name: 'Message 2 from Iris' })).toContainText('autumn print')
   await expect(page.getByRole('article', { name: 'Message 3 from Rowan' })).toContainText('together')
   await expect(page.getByText('Missing photo', { exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Continue on Minx' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: minxImportAction, exact: true })).toBeDisabled()
   await fits(page)
   await page.getByRole('button', { name: 'Save archive', exact: true }).click()
   await page.getByRole('button', { name: 'Prepare download', exact: true }).click()
@@ -185,7 +186,7 @@ for (const entry of ['Open chat export', 'OurDream']) {
     await chooseFile(page, page.getByRole('button', { name: pickerLabel, exact: true }), source)
     await expect(page.getByRole('heading', { name: 'Confirm the speakers' })).toBeVisible()
     await expect(page.getByRole('article', { name: /^Message \d+ from / })).toHaveCount(5)
-    await expect(page.getByRole('button', { name: 'Continue on Minx' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: minxImportAction, exact: true })).toBeDisabled()
     const remarks = [
       '[Narrative]: A pencil rests beside the compass.',
       'Yes. Use the dotted line for the footpath.',
@@ -198,7 +199,7 @@ for (const entry of ['Open chat export', 'OurDream']) {
     await page.getByRole('textbox', { name: 'Character name', exact: true }).fill('Iris')
     await page.getByRole('checkbox', { name: 'This was a one-to-one conversation' }).check()
     await page.getByRole('button', { name: 'Confirm speakers', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Continue on Minx' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: minxImportAction, exact: true })).toBeEnabled()
     await expect(page.getByRole('article', { name: 'Message 5 from Rowan' })).toContainText("I'll bring a photo of the bridge tomorrow.")
     await expect(page.getByRole('article', { name: 'Message 2 from Iris' })).toContainText(remarks[0])
     await expect(page.getByText('Missing photo', { exact: true })).toHaveCount(0)
