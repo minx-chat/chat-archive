@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Candy Chat Saver",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minimum_chrome_version": "120",
   "description": "Save loaded Candy.ai chat messages and available photos as an archive on your device.",
   "permissions": ["activeTab", "scripting"],
-  "optional_host_permissions": ["https://cdn.candy.ai/*"],
+  "optional_host_permissions": ["https://cdn.candy.ai/*", "https://private-cdn.candy.ai/*"],
   "icons": {
     "16": "icons/minx-16.png",
     "32": "icons/minx-32.png",
@@ -29,6 +29,6 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://candy.ai https://cdn.candy.ai; object-src 'none'; base-uri 'none'; form-action 'none'"
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://candy.ai https://cdn.candy.ai https://private-cdn.candy.ai; object-src 'none'; base-uri 'none'; form-action 'none'"
   }
 }

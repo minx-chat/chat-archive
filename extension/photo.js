@@ -1,13 +1,15 @@
 const candyOrigin = 'https://candy.ai'
-const cdnOrigin = 'https://cdn.candy.ai'
+const publicCdn = 'https://cdn.candy.ai'
+const privateCdn = 'https://private-cdn.candy.ai'
+const photoCdns = [publicCdn, privateCdn]
 const byteLimit = 16 * 1024 * 1024
 const timeoutMs = 15_000
 const readableTypes = new Set(['', 'application/octet-stream', 'image/png', 'image/jpeg', 'image/webp'])
 
-function renderedPhotoUrl(value, pageOrigin) {
+export function renderedPhotoUrl(value, pageOrigin) {
   if (pageOrigin !== candyOrigin || typeof value !== 'string' || /[\s\\\x00-\x1f\x7f]/u.test(value)) return null
   // currentSrc is an absolute, browser-normalized URL. Accept these exact authorities only.
-  if (!value.startsWith(candyOrigin + '/') && !value.startsWith(cdnOrigin + '/')) return null
+  if (!value.startsWith(candyOrigin + '/') && !photoCdns.some(origin => value.startsWith(origin + '/'))) return null
   try {
     const url = new URL(value)
     url.hash = ''
@@ -17,10 +19,32 @@ function renderedPhotoUrl(value, pageOrigin) {
   }
 }
 
+export function protectedPhotoOrigin(value) {
+  const valid = renderedPhotoUrl(value, candyOrigin)
+  if (!valid) return null
+  const { origin, search } = new URL(valid)
+  return origin === privateCdn || (origin === publicCdn && search.length > 0) ? origin : null
+}
+
+export async function missingPhotoPermissions(unresolvedOrigins, contains) {
+  const unresolved = new Set(unresolvedOrigins)
+  const missing = []
+  for (const origin of photoCdns) {
+    if (unresolved.has(origin) && !(await contains({ origins: [origin + '/*'] }))) missing.push(origin)
+  }
+  return missing
+}
+
 /** Receives only a rendered message photo selected by captureCandyChat. Unavailable files remain gaps. */
-export async function readCandyPhoto(value, pageOrigin, signal, onBytes) {
+export async function readCandyPhoto(value, pageOrigin, signal, onBytes, onAccessNeeded, allowProtectedRead = false) {
   const url = renderedPhotoUrl(value, pageOrigin)
   if (!url || signal?.aborted) return null
+  // Chromium can include a rejected CORS request's complete address in its developer console.
+  const protectedOrigin = protectedPhotoOrigin(url)
+  if (protectedOrigin && !allowProtectedRead) {
+    onAccessNeeded?.(protectedOrigin)
+    return null
+  }
 
   const controller = new AbortController()
   const abort = () => controller.abort()
@@ -28,10 +52,18 @@ export async function readCandyPhoto(value, pageOrigin, signal, onBytes) {
   signal?.addEventListener('abort', abort, { once: true })
   let reader
   try {
-    const response = await fetch(url, {
-      method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
-      redirect: 'error', mode: 'cors', signal: controller.signal,
-    })
+    let response
+    try {
+      response = await fetch(url, {
+        method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
+        redirect: 'error', mode: 'cors', signal: controller.signal,
+      })
+    } catch (error) {
+      // Browsers hide CORS errors. Extra access can help only before a response is readable.
+      const origin = new URL(url).origin
+      if (error instanceof TypeError && !controller.signal.aborted && photoCdns.includes(origin)) onAccessNeeded?.(origin)
+      return null
+    }
     if (response.status !== 200 || response.redirected || response.type === 'opaque' || !response.body) return null
     if (response.url && response.url !== url) return null
     const mime = (response.headers.get('Content-Type') || '').split(';', 1)[0].trim().toLowerCase()
@@ -76,7 +108,7 @@ export async function readCandyPhoto(value, pageOrigin, signal, onBytes) {
 /** Inject as a standalone function in the original tab's isolated world. This only reads rendered pixels. */
 export async function readRenderedCandyPhoto(value) {
   if (location.origin !== 'https://candy.ai' || typeof value !== 'string') return null
-  if (!value.startsWith('https://candy.ai/') && !value.startsWith('https://cdn.candy.ai/')) return null
+  if (!['https://candy.ai/', 'https://cdn.candy.ai/', 'https://private-cdn.candy.ai/'].some(prefix => value.startsWith(prefix))) return null
   const photoTypes = new Set(['image/png', 'image/jpeg', 'image/webp'])
   let canvas
   try {
@@ -100,7 +132,7 @@ export async function readRenderedCandyPhoto(value) {
         const assistant = roleRow.matches('.user-response,[data-message-role="assistant"]')
         const user = roleRow.matches('.user-message,[data-message-role="user"]')
         if (assistant === user) continue
-        const locked = '[id^="creator_vault_offer_"], [data-locked="true"], [data-state="locked"], .locked, [aria-label^="Locked " i]'
+        const locked = '[id^="creator_vault_offer_"], [data-locked="true"], [data-state="locked"], .locked, .covered, [aria-label^="Locked " i]'
         if (image.closest(locked) || roleRow.querySelector(locked)) continue
         if (image.closest('[hidden], [inert], [aria-hidden="true"]')) continue
         const commerce = roleRow.querySelectorAll('button, a, [role="button"], [aria-label], [title]')

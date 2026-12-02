@@ -51,9 +51,31 @@ export async function loadEarlierCandyMessages(runKey) {
     viewport = viewport.parentElement
   }
   if (!viewport || viewport === document.body || viewport === document.documentElement) return report('unsupported',initialCount)
-  // An ancestor may be a site-wide panel shared with navigation or a gallery. Never move it.
+
+  const stream = root.parentElement
+  const frame = stream?.parentElement
+  const paidChat = root.id === 'messages-list' && /^message_stream_\d+$/.test(stream?.id ?? '') &&
+    frame?.matches('turbo-frame#messages_turbo_frame') && frame.parentElement?.matches('div') &&
+    frame.parentElement.parentElement === viewport && viewport.matches('#messages[data-controller~="conversations--scroll-to-bottom"]')
+  const toggle = '[data-action~="click->reveal#toggle"]'
+  let disclosureSeen = false
+  function expectedSibling(sibling, child) {
+    if (!rendered(sibling)) return true
+    if (sibling.matches('a:empty')) {
+      const size = sibling.getBoundingClientRect()
+      if (size.width === 0 || size.height === 0) return true
+    }
+    // Candy's small disclosure is next to the message frame. A similarly named site-wide panel is unrelated.
+    if (!paidChat || child !== frame || disclosureSeen || !sibling.matches('div[data-controller~="reveal"]')) return false
+    if (!sibling.matches(toggle) && !sibling.querySelector(toggle)) return false
+    const unrelated = 'nav,aside,main,iframe,dialog,[role="navigation"],[role="main"],[role="complementary"],[role="dialog"],#messages-list,[id^="message_stream_"],' + rowSelector
+    if (sibling.matches(unrelated) || sibling.querySelector(unrelated)) return false
+    disclosureSeen = true
+    return true
+  }
+  // Reject shared scroll panels before moving them or interacting with any page controls.
   for (let child=root; child!==viewport; child=child.parentElement) {
-    if ([...child.parentElement.children].some(sibling => sibling!==child && rendered(sibling))) {
+    if ([...child.parentElement.children].some(sibling => sibling!==child && !expectedSibling(sibling,child))) {
       return report('unsupported',initialCount)
     }
   }

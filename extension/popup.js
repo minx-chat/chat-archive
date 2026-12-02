@@ -1,15 +1,14 @@
 import { captureCandyChat } from './capture.js'
 import { loadEarlierCandyMessages, stopEarlierCandyMessages } from './history.js'
 import { makeCandyArchive } from './package.ts'
-import { readCandyPhoto, readRenderedCandyPhoto } from './photo.js'
+import { missingPhotoPermissions, protectedPhotoOrigin, readCandyPhoto, readRenderedCandyPhoto, renderedPhotoUrl } from './photo.js'
 
 const pageOrigin = 'https://candy.ai'
-const cdnOrigin = 'https://cdn.candy.ai'
-const cdnPermission = { origins: [cdnOrigin + '/*'] }
 const networkLimit = 64 * 1024 * 1024
 const ui = Object.fromEntries(Array.from(document.querySelectorAll('[id]'), node => [node.id, node]))
 const params = new URLSearchParams(location.hash.slice(1))
 let tabId, docId, pin, capture, resultUrl, controller, historyReport, historyRun
+let retryOrigins = []
 
 // This function runs in the isolated world on the original Candy.ai document.
 // Only a random operation key and the browser-assigned document/tab IDs reach the local workspace URL.
@@ -40,7 +39,12 @@ function isCandyPage(url) {
 
 function say(value) { ui.status.textContent = value }
 function warn(value) { ui.notice.textContent = value }
-function showCdn(visible) { ui.cdn.hidden = ui['cdn-help'].hidden = !visible }
+function showPhotoRetry(origins) {
+  retryOrigins = origins
+  const hosts = origins.map(origin => new URL(origin).hostname).join(' and ')
+  ui['cdn-help'].textContent = hosts ? 'Allow access to photos on ' + hosts + '.' : ''
+  ui.cdn.hidden = ui['cdn-help'].hidden = !hosts
+}
 function fail(message) {
   say('')
   warn(message)
@@ -141,39 +145,40 @@ function decodeSnapshot(value) {
 }
 
 async function build(data, signal) {
-  let spent = 0, requested = 0, snapshots = 0, unavailableCdn = false, budgetReached = false
+  let spent = 0, requested = 0, snapshots = 0, budgetReached = false
+  const unresolvedOrigins = new Set()
   const candidates = new Set(data.turns.flatMap(turn => turn.photos.map(photo => photo.url).filter(Boolean)))
   const packed = await makeCandyArchive(data, async url => {
     signal.throwIfAborted()
     say('Preparing photo ' + (++requested).toLocaleString() + ' of ' + candidates.size.toLocaleString() + '…')
-    let origin
-    try {
-      const resolved = new URL(url)
-      if (resolved.username || resolved.password || ![pageOrigin, cdnOrigin].includes(resolved.origin)) return null
-      origin = resolved.origin
-    } catch { return null }
+    if (!renderedPhotoUrl(url, pageOrigin)) return null
     await assertSource()
+    if ((await inject(captureCandyChat, [url])).result !== true) return null
+    signal.throwIfAborted()
     let file = null
     // A fully exposed raster in the pinned message list can sometimes be read without another request.
     try { file = decodeSnapshot((await inject(readRenderedCandyPhoto, [url])).result) } catch { file = null }
     signal.throwIfAborted()
     if (file) { snapshots++; return file }
     if (!budgetReached) {
+      const protectedOrigin = protectedPhotoOrigin(url)
+      const allowProtectedRead = protectedOrigin
+        ? await chrome.permissions.contains({ origins: [protectedOrigin + '/*'] }).catch(() => false)
+        : false
       if ((await inject(captureCandyChat, [url])).result !== true) return null
       signal.throwIfAborted()
       file = await readCandyPhoto(url, pageOrigin, signal, count => {
         spent += count
         if (spent > networkLimit) { budgetReached = true; throw new Error('network-limit') }
-      })
+      }, origin => unresolvedOrigins.add(origin), allowProtectedRead)
     }
     signal.throwIfAborted()
-    if (!file && origin === cdnOrigin && !budgetReached) unavailableCdn = true
     return file
   })
   signal.throwIfAborted()
   await assertSource()
   signal.throwIfAborted()
-  const canRetryCdn = unavailableCdn && !(await chrome.permissions.contains(cdnPermission))
+  const origins = budgetReached ? [] : await missingPhotoPermissions(unresolvedOrigins, permission => chrome.permissions.contains(permission)).catch(() => [])
   signal.throwIfAborted()
   clearUrl()
   resultUrl = URL.createObjectURL(packed.blob)
@@ -194,7 +199,8 @@ async function build(data, signal) {
   if (budgetReached) notes.push('Photo requests stopped at the 64 MiB network limit.')
   if (packed.missingCount) notes.push('Missing photos remain marked in the conversation.')
   warn(notes.join(' '))
-  showCdn(canRetryCdn)
+  showPhotoRetry(origins)
+  if (!origins.length) capture = undefined
 }
 
 function explain(error) {
@@ -219,7 +225,7 @@ async function run(loadOlder) {
   ui.cancel.hidden = false
   ui.cancel.disabled = false
   ui.decision.hidden = true
-  showCdn(false)
+  showPhotoRetry([])
   warn('')
   try {
     await assertSource()
@@ -276,9 +282,10 @@ async function workspace() {
   })
   ui.partial.addEventListener('click', () => { ui.cancel.disabled = false; void run(false) })
   ui.cdn.addEventListener('click', async () => {
+    if (!retryOrigins.length) return
     ui.cdn.disabled = true
     try {
-      if (await chrome.permissions.request(cdnPermission)) {
+      if (await chrome.permissions.request({ origins: retryOrigins.map(origin => origin + '/*') })) {
         ui.cancel.disabled = false
         await run(false)
       } else warn('Photo access was not granted. The prepared archive is ready to download.')

@@ -19,9 +19,9 @@ This desktop browser extension from Minx.chat saves a Candy.ai conversation you 
 
 ## Each time you save a chat
 
-1. Open the conversation in Candy.ai. Scroll up to load the older messages you want, and let the photos appear.
+1. Open the conversation in Candy.ai. Scroll up to load the older messages you want, and let the photos appear. To keep the words from a voice note, expand its transcript before saving.
 2. Open **Candy Chat Saver** from the Extensions menu. If you want it to scroll for more history, check **Load older messages**. It scrolls for a limited time and may stop before the start of a long chat. Choose **Prepare archive** and keep both the new tab and the Candy.ai chat open.
-3. Check the message, saved-photo and missing-photo counts in the new tab. If **Try missing photos again** appears, you can try to fill some gaps by allowing the extension to read images from Candy.ai’s photo server, `cdn.candy.ai`. You can also download the archive as it is.
+3. Check the message and photo counts. If photos are missing, click **Try missing photos again** and allow the Candy.ai photo server named in the prompt. You can also download the archive with the gaps.
 4. Click **Download archive**. Your browser saves `candy-chat.chatarchive.zip`.
 5. In Chat Archive, click **Open saved archive** and select `candy-chat.chatarchive.zip`. Keep this ZIP intact so the viewer can open it. [Open Chat Archive](https://minx-chat.github.io/chat-archive/)
 
@@ -31,4 +31,4 @@ Locked or unreadable photos can appear as gaps. If you have a local copy, choose
 
 The extension prepares the file on your computer and contacts the photo host to read accessible images. The downloaded ZIP is unencrypted, so anyone you share it with can read the conversation and see the photos inside. For an existing text export or a chat you copied by hand, see the [Candy.ai guide](candy-ai.md).
 
-We tested the extension on Kara Prescott’s public Candy.ai page. It found one greeting and left the separate profile picture out of the archive. We tested conversations containing photos with fictional messages and pictures. Private account layouts can differ. [Kara’s public page](https://candy.ai/ai-girlfriend/kara-prescott)
+The saver supports Candy.ai’s signed-in Lifelike chat layout. Unlocked photos appear beside their messages. A voice note keeps its place and includes its transcript if you expanded it. A video keeps its place as `[Video]`. The archive contains no playable audio or video.

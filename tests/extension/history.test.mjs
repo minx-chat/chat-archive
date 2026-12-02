@@ -7,17 +7,26 @@ let browser
 before(async () => { browser = await chromium.launch() })
 after(async () => { await browser?.close() })
 
-async function conversation(t, onScroll = '', reverse = false) {
+async function conversation(t, onScroll = '', reverse = false, paid = false) {
   const page = await browser.newPage()
   t.after(() => page.close())
-  const rows = Array.from({length:8}, (_, n) => `<article class="user-message" id="message_id_${n + 10}"><p>Visible synthetic turn</p></article>`).join('')
-  const html = `<style>#messages-list{height:160px;overflow-y:auto;display:flex;flex-direction:${reverse?'column-reverse':'column'}}
-    article{flex:0 0 85px}</style><main id="messages-list">${rows}</main><script>
-      const list=document.getElementById('messages-list');
+  const rowTag = paid ? 'div' : 'article'
+  const rows = Array.from({length:8}, (_, n) => `<${rowTag} class="user-message" id="message_id_${n + 10}"><p>Visible synthetic turn</p></${rowTag}>`).join('')
+  const layout = paid
+    ? `<main id="messages" data-controller="conversations--scroll-to-bottom"><div>
+        <turbo-frame id="messages_turbo_frame"><div id="message_stream_123"><div id="messages-list">${rows}</div>
+        <a id="empty-scroll-marker" style="display:block;width:0;height:0"></a></div></turbo-frame>
+        <div data-controller="reveal"><button data-action="click->reveal#toggle" onclick="window.activated=true">Details</button></div>
+       </div></main>`
+    : `<main id="messages-list">${rows}</main>`
+  const html = `<style>${paid?'#messages':'#messages-list'}{height:160px;overflow-y:auto;display:flex;flex-direction:${reverse?'column-reverse':'column'}}
+    turbo-frame{display:block} .user-message,.user-response{flex:0 0 85px;height:85px}</style>${layout}<script>
+      const feed=document.getElementById('messages-list');
+      const list=document.getElementById('messages') || feed;
       list.scrollTop=${reverse ? '0' : 'list.scrollHeight'};
       function addRows(){ for(const n of [9,8]) {
-        const row=document.createElement('article');row.id='message_id_'+n;row.className='user-response';row.textContent='Earlier synthetic turn';
-        ${reverse?'list.append(row)':'list.prepend(row)'};
+        const row=document.createElement('${rowTag}');row.id='message_id_'+n;row.className='user-response';row.textContent='Earlier synthetic turn';
+        ${reverse?'feed.append(row)':'feed.prepend(row)'};
       }}
       let armed=false;setTimeout(()=>armed=true,50);
       list.addEventListener('scroll',()=>{if(armed){ ${onScroll} }});
@@ -95,4 +104,40 @@ test('a site-wide scrolling panel with unrelated visible content falls back to m
     list.style.cssText='overflow:visible;height:auto'
   })
   assert.equal((await page.evaluate(loadEarlierCandyMessages)).reason,'unsupported')
+})
+
+test('paid Candy scroller retains earlier rows and restores the anchor beside its untouched disclosure',async t=>{
+  const page=await conversation(t,'if(!window.added && list.scrollTop<=2){window.added=true;addRows()}',false,true)
+  const anchor=page.locator('#message_id_17')
+  const start=(await anchor.boundingBox()).y
+  assert.deepEqual(await page.evaluate(loadEarlierCandyMessages),{reason:'settled',initialCount:8,loadedCount:10,addedCount:2})
+  assert.ok(Math.abs((await anchor.boundingBox()).y-start)<2)
+  assert.equal(await page.evaluate(()=>Boolean(window.activated)),false)
+})
+
+test('the paid scroller yields to user input without opening the disclosure',async t=>{
+  const page=await conversation(t,'window.moved=true',false,true)
+  const result=page.evaluate(loadEarlierCandyMessages)
+  await page.waitForFunction(()=>window.moved)
+  await page.keyboard.press('Escape')
+  assert.equal((await result).reason,'interrupted')
+  assert.equal(await page.evaluate(()=>Boolean(window.activated)),false)
+})
+
+test('the paid layout still rejects unrelated panels, extra navigation and a reveal marker outside the Candy scroller',async t=>{
+  for(const change of ['sidebar','inside disclosure','navigation role','outside scroller']) {
+    const page=await conversation(t,'',false,true)
+    await page.evaluate(change=>{
+      const viewport=document.querySelector('#messages'), footer=viewport.querySelector('[data-controller="reveal"]')
+      if(change==='outside scroller') viewport.removeAttribute('data-controller')
+      else if(change==='navigation role') footer.setAttribute('role','navigation')
+      else {
+        const unrelated=document.createElement(change==='sidebar'?'aside':'nav')
+        unrelated.textContent='Unrelated content'
+        const parent=change==='sidebar'?footer.parentElement:footer
+        parent.append(unrelated)
+      }
+    },change)
+    assert.equal((await page.evaluate(loadEarlierCandyMessages)).reason,'unsupported',change)
+  }
 })
