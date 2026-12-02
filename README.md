@@ -18,7 +18,8 @@ Open a character chat export, put missing photos back into the conversation, and
 
 ### Import to Minx
 
-- From a chat open in Candy Chat Saver or Chat Archive, choose **Import to Minx**, pick what to bring, and select **Review selection**. Choose **Save and open Minx**, then **Choose transfer file** and pick `selected-chat.minx.zip` from Downloads. To keep the selection for later, choose **Save Minx transfer only**.
+- In Candy Chat Saver, choose **Import to Minx**, pick what to bring, then choose **Review selection** and **Open directly in Minx**. Keep the extension tab open until the selection appears on Minx.
+- In Chat Archive, or if the direct handoff is unavailable, choose **Save and open Minx**. On Minx, choose **Choose transfer file** and pick `selected-chat.minx.zip` from Downloads. To keep the selection for later, choose **Save Minx transfer only**.
 - If you have an original export, choose **Open chat export** on Minx, then **Continue on Minx** to review what to bring. You only need to choose the file once. [Open an export on Minx](https://minx.chat/import)
 
 When your selection is ready on Minx, choose **Continue to Minx confirmation** and review the AI age check and any import fee. Your chat stays on your device until you confirm with **Import and check**.
