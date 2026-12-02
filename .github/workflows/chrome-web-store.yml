@@ -80,7 +80,7 @@ jobs:
               echo 'configured=false' >> "$GITHUB_OUTPUT"
               echo 'Store updates are unconfigured. The tested ZIP is available for the first Dashboard upload.' >> "$GITHUB_STEP_SUMMARY" ;;
             *)
-              echo '::error::Set all four CWS repository variables after the first release is live, or leave all four unset. See docs/chrome-web-store-release.md.'
+              echo '::error::Set all four CWS repository variables together, or leave all four unset. See docs/chrome-web-store-release.md.'
               exit 1 ;;
           esac
 
@@ -141,7 +141,7 @@ jobs:
           access_token_lifetime: 900s
           create_credentials_file: false
           export_environment_variables: false
-      - name: Submit the verified version for review
+      - name: Check the Store and submit an eligible update
         if: steps.head.outputs.current == 'true'
         env:
           CWS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}

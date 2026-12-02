@@ -4,10 +4,10 @@ Google requires the first item upload in the Developer Dashboard. Once that revi
 
 ## Submit the first release
 
-1. Leave all four `CWS_` repository variables below unset. Open the successful **Chrome Web Store release** run for the intended commit. It tests and builds the package in this mode. Download the artifact named `candy-chat-saver-<version>-<full Git SHA>-attempt<run attempt>` and extract it. Keep its `provenance.json` and run URL. Match the commit and version to the run, then check the SHA-256 of the enclosed `candy-chat-saver.zip` against its recorded package digest. GitHub also reports a separate digest for the artifact wrapper.
+1. Open the successful **Chrome Web Store release** run for the intended commit. It tests and builds the package with or without a linked Store identity. Download the artifact named `candy-chat-saver-<version>-<full Git SHA>-attempt<run attempt>` and extract it. Keep its `provenance.json` and run URL. Match the commit and version to the run, then check the SHA-256 of the enclosed `candy-chat-saver.zip` against its recorded package digest. GitHub also reports a separate digest for the artifact wrapper.
 2. Sign in to the Chrome Web Store Developer Dashboard with two-step verification enabled. Select the Minx publisher, choose **New item**, then upload that exact `candy-chat-saver.zip`. Its `manifest.json` is at the root of the ZIP. A human publisher member with **Item Manager**, **Editor** or **Admin** access can manage items. [Chrome publisher roles](https://developer.chrome.com/docs/webstore/share-ownership)
-3. Complete the store listing, privacy disclosures and distribution settings. The [store assets](../store/) include the icon, screenshots and promo image. Check the preview, select the intended visibility, then submit for review. Wait for the Dashboard to show the revision as published. [Google’s publishing guide](https://developer.chrome.com/docs/webstore/publish)
-4. Record the **publisher ID** from **Publisher → Settings** and the **32-character item ID** from this item’s **Package** tab. Save the published listing URL alongside the run URL, commit, version and ZIP digest. Each future release updates this same item. [Find both IDs](https://developer.chrome.com/docs/webstore/using-api)
+3. Complete the store listing, privacy disclosures and distribution settings. The [store assets](../store/) include the icon, screenshots and promo image. Check the preview, select the intended visibility, then submit for review. [Google’s publishing guide](https://developer.chrome.com/docs/webstore/publish)
+4. Record the **publisher ID** from **Publisher → Settings** and the **32-character item ID** from this item’s **Package** tab. Each future release updates this same item. When the first version goes live, save the published listing URL alongside the run URL, commit, version and ZIP digest. [Find both IDs](https://developer.chrome.com/docs/webstore/using-api)
 
 Once Google approves a publicly visible listing, open it to verify its item ID. Set the separate repository Actions variable `CWS_PUBLIC_ITEM_ID` to that verified ID and rerun the Pages workflow on `main`. The install page then offers the official Store listing alongside the manual ZIP download. `CWS_ITEM_ID` identifies the API item and may refer to an unpublished or private listing. Only `CWS_PUBLIC_ITEM_ID` controls the public Store button.
 
@@ -52,18 +52,20 @@ On the **service account’s** IAM policy, grant `roles/iam.workloadIdentityUser
 principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/attribute.repository_id/REPOSITORY_ID
 ```
 
-## Enable updates for the live item
+## Enable automatic updates
 
-Once the first revision is live, open **GitHub → Settings → Secrets and variables → Actions → Variables** for `minx-chat/chat-archive`. Set these four repository variables together.
+After submitting the first revision through the Dashboard, open **GitHub → Settings → Secrets and variables → Actions → Variables** for `minx-chat/chat-archive`. Set these four repository variables together. You can do this while the first version is under review.
 
 | Repository variable | Value |
 | --- | --- |
 | `CWS_PUBLISHER_ID` | ID shown for the owning Web Store publisher |
-| `CWS_ITEM_ID` | Extension ID from the live item’s Package tab |
+| `CWS_ITEM_ID` | Extension ID from the item’s Package tab |
 | `CWS_SERVICE_ACCOUNT` | Email of the service account linked to that publisher |
 | `CWS_WORKLOAD_IDENTITY_PROVIDER` | `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/providers/PROVIDER_ID` |
 
 The workflow builds a new artifact for each run attempt. With all four variables unset, it stops after verification. The workflow rejects a partial configuration. With all four variables set, runs serialize changes to the same item. Keep Dashboard uploads and submissions out of that window. The Store’s status API gives revision and review information but does not supply a reliable digest for matching an existing draft to the workflow’s ZIP.
+
+While the first version is under review or staged, a push or manual workflow run verifies that GitHub can read its Store status and completes without uploading. Once the first version goes live, the next push to `main` checks for an update. If you already have a newer extension build on `main`, you can run the workflow manually as soon as the first version is published.
 
 If a newer revision is ready while another version is in review, the workflow preserves the existing submission. After the review finishes, the next push to `main` or a manual run on `main` retries the current release. A matching version already under review or published is a read-only success.
 

@@ -70,12 +70,15 @@ function revisionSnapshot(status) {
 
 // A submitted revision and the installed revision can coexist during review.
 // The status endpoint never identifies an unpublished draft package.
-function releaseState(status, version) {
+function releaseState(status, version, { waitForFirstPublication = false } = {}) {
   if (status.takenDown || status.warned) throw new Error('Resolve the item policy notice in the Chrome Web Store Dashboard.')
   const published = status.publishedItemRevisionStatus
+  const submitted = status.submittedItemRevisionStatus
+  if (waitForFirstPublication && !published && ['PENDING_REVIEW', 'STAGED'].includes(submitted?.state)) {
+    return 'awaiting-first-publication'
+  }
   if (!published || !liveStates.has(published.state)) throw new Error('This update workflow requires an already published Chrome Web Store item.')
   const installed = channelVersions(published)
-  const submitted = status.submittedItemRevisionStatus
   const pending = submitted ? channelVersions(submitted) : []
   const pendingMatch = pending.some(value => compareVersions(value, version) === 0)
   if (pendingMatch && ['REJECTED', 'CANCELLED'].includes(submitted.state)) {
@@ -187,7 +190,7 @@ export async function releaseChromeStore({
   }
 
   const initial = await readStatus()
-  const existing = releaseState(initial, version)
+  const existing = releaseState(initial, version, { waitForFirstPublication: true })
   if (existing) return { state: existing, version }
   if (initial.lastAsyncUploadState === 'IN_PROGRESS') throw new Error('Another asynchronous package upload is in progress.')
   if (![undefined, 'SUCCEEDED', 'FAILED', 'NOT_FOUND', 'UPLOAD_STATE_UNSPECIFIED'].includes(initial.lastAsyncUploadState)) {
@@ -227,7 +230,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const result = await releaseChromeStore({
       zip, version, sha256, publisherId: process.env.CWS_PUBLISHER_ID, itemId: process.env.CWS_ITEM_ID, accessToken: process.env.CWS_ACCESS_TOKEN,
     })
-    const descriptions = { published: 'published', submitted: 'submitted for review', staged: 'approved and staged', testers: 'published to trusted testers', stale: 'superseded by a newer store version' }
+    const descriptions = {
+      published: 'published',
+      submitted: 'submitted for review',
+      staged: 'approved and staged',
+      testers: 'published to trusted testers',
+      stale: 'superseded by a newer store version',
+      'awaiting-first-publication': 'Store access verified. Updates wait for the first release to go live',
+    }
     console.log(`Chrome Web Store version ${result.version}: ${descriptions[result.state]}.`)
   } catch (error) {
     console.error(error.message)

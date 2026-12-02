@@ -122,8 +122,21 @@ test('matching numeric versions with trailing zeroes do not upload again', async
   assert.deepEqual(remote.writes, [])
 })
 
+for (const state of ['PENDING_REVIEW', 'STAGED']) {
+  test('waits for the first ' + state + ' revision without uploading an update', async () => {
+    const remote = store({ read: () => status({
+      publishedItemRevisionStatus: undefined,
+      submittedItemRevisionStatus: revision(state, '1.2.9'),
+    }) })
+    assert.deepEqual(await remote.run(), { state: 'awaiting-first-publication', version })
+    assert.deepEqual(remote.requests.map(({ action, request }) => [action, request.method]), [['read', 'GET']])
+  })
+}
+
 for (const [reason, extra] of [
   ['first listing', { publishedItemRevisionStatus: undefined }],
+  ['rejected first listing', { publishedItemRevisionStatus: undefined, submittedItemRevisionStatus: revision('REJECTED', '1.2.9') }],
+  ['cancelled first listing', { publishedItemRevisionStatus: undefined, submittedItemRevisionStatus: revision('CANCELLED', '1.2.9') }],
   ['takedown', { takenDown: true }],
   ['policy warning', { warned: true }],
   ['conflicting pending review', { submittedItemRevisionStatus: revision('PENDING_REVIEW', '1.3.0') }],
