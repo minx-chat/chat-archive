@@ -10,6 +10,7 @@ const pageSize = 100
 type EditTarget = { turnId: string; refId?: string; placementId?: string; variant?: number }
 type Gap = { turnIndex: number; photoIndex: number; turnId: string; refId: string }
 type TimelineFeedback = { turnId: string; message: string; error?: boolean; repair?: Gap }
+type RepairAction = { label: string; arrow: '↓' | '→'; onClick: () => void }
 
 function isDisplayed(ref: PhotoRef, turn: Turn) {
   return ref.variant === turn.variant && ref.selected !== false
@@ -65,7 +66,7 @@ type SlotProps = {
   target: EditTarget
   refLabel?: string
   placement?: Placement
-  repair?: { message: string; onNext?: () => void }
+  repair?: { message: string; action?: RepairAction }
   alt: string
   disabled: boolean
   onPick: (target: EditTarget) => void
@@ -93,7 +94,9 @@ function PhotoSlot({ triggerId, target, refLabel, placement, repair, alt, disabl
     </div>
     <div className="ca-slot-controls">
       <button className="ca-timeline-action" id={triggerId} disabled={disabled} type="button" onClick={() => onPick(target)}>{placement ? 'Replace' : 'Add photo'}</button>
-      {repair?.onNext && <button className="ca-timeline-action" disabled={disabled} type="button" onClick={repair.onNext}>Next missing photo <span aria-hidden="true">↓</span></button>}
+      {repair?.action && <button className="ca-timeline-action" disabled={disabled} type="button" onClick={repair.action.onClick}>
+        {repair.action.label} <span aria-hidden="true">{repair.action.arrow}</span>
+      </button>}
       {placement && <button className="ca-timeline-action secondary" disabled={disabled} type="button" onClick={() => onRemove(target)}>Remove</button>}
     </div>
     {repair && <p className="ca-timeline-feedback ca-slot-feedback" role="status">{repair.message}</p>}
@@ -125,7 +128,11 @@ function contentWithPhotos(text: string, refs: PhotoRef[], renderPhoto: (ref: Ph
   return parts
 }
 
-export default function Timeline({ session, onChange }: { session: Session; onChange: (session: Session) => void }) {
+export default function Timeline({ session, onChange, finalRepairAction }: {
+  session: Session
+  onChange: (session: Session) => void
+  finalRepairAction?: RepairAction
+}) {
   const prefix = useId()
   const headingId = prefix + '-heading'
   const input = useRef<HTMLInputElement>(null)
@@ -310,10 +317,12 @@ export default function Timeline({ session, onChange }: { session: Session; onCh
         const alternatePhotos = turn.photos.filter(ref => ref.variant === turn.variant && ref.selected === false)
         const firstLetter = Array.from(author.trim())[0] || '·'
         function slot(target: EditTarget, placement: Placement | undefined, alt: string, refLabel?: string) {
-          const repair = placement && feedback?.repair?.turnId === turn.id && feedback.repair.refId === target.refId
+          const repair: SlotProps['repair'] = placement && feedback?.repair?.turnId === turn.id && feedback.repair.refId === target.refId
             ? {
                 message: gaps.length ? feedback.message : `${feedback.message} No missing photos left in the displayed replies.`,
-                onNext: gaps.length ? () => nextGap(feedback.repair) : undefined,
+                action: gaps.length
+                  ? { label: 'Next missing photo', arrow: '↓', onClick: () => nextGap(feedback.repair) }
+                  : finalRepairAction,
               }
             : undefined
           return <PhotoSlot key={triggerId(target)} triggerId={triggerId(target)} target={target} placement={placement}

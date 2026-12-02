@@ -282,6 +282,8 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
 
   const isHome = !session && !externalTransfer && !copyEntry
   const showMinxOffer = minxImportLive && !onTransfer
+  const canReviewAfterRepair = showMinxOffer && !busy && session?.chat.solo &&
+    session.chat.turns.some(turn => !turn.hidden && (turn.role === 'user' || turn.role === 'assistant'))
   return (
     <div className="ca-app" ref={top}>
       <div className="ca-shell">
@@ -526,7 +528,11 @@ function App({ onTransfer, assetBase = './brand/', initialSession, startTransfer
                 </>
               )}
             </aside>
-            <Timeline session={session} onChange={update} />
+            <Timeline session={session} onChange={update} finalRepairAction={canReviewAfterRepair ? {
+              label: transferDraft ? 'Resume Minx import' : 'Review for Minx',
+              arrow: '→',
+              onClick: () => go('transfer'),
+            } : undefined} />
           </main>
         )}
         {session && screen === 'transfer' && (

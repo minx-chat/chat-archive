@@ -165,6 +165,20 @@ test('repairing photos keeps a local Minx draft and leaves new content unselecte
   await back.click()
   await choose(page, second.getByRole('button', { name: 'Add photo', exact: true }), image)
   await expect(second.getByText('Restored photo', { exact: true })).toBeVisible()
+  const resume = second.getByRole('button', { name: 'Resume Minx import', exact: true })
+  if (minxImportLive) {
+    await expect(second.getByRole('button', { name: 'Replace', exact: true })).toBeFocused()
+    await expect(resume).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Tab')
+    await expect(resume).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { name: minxImportAction, exact: true })).toBeFocused()
+    await expect(page.getByRole('textbox', { name: 'Character name', exact: true })).toHaveValue('Fern Linden')
+    await expect(secondPhoto).not.toBeChecked()
+    await back.click()
+  } else {
+    await expect(resume).toHaveCount(0)
+  }
 
   await page.getByRole('button', { name: 'Save archive', exact: true }).click()
   await page.getByRole('button', { name: 'Prepare download', exact: true }).click()
@@ -265,6 +279,36 @@ test('repairs lead to the next missing photo only on request and wrap between pa
   await expect(lastRepair.getByRole('status')).toHaveText('Photo restored. No missing photos left in the displayed replies.')
   await expect(transcript.getByRole('button', { name: 'Next missing photo', exact: true })).toHaveCount(0)
   await expect(transcript.getByText('104 messages · 0 missing photos', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save archive', exact: true })).toBeEnabled()
+  const startImport = lastRepair.getByRole('button', { name: 'Review for Minx', exact: true })
+  if (minxImportLive) {
+    await expect(startImport).toBeInViewport({ ratio: 1 })
+    await startImport.click()
+    await expect(page.getByRole('heading', { name: minxImportAction, exact: true })).toBeFocused()
+  } else {
+    await expect(startImport).toHaveCount(0)
+  }
+  expect(requests).toEqual([])
+})
+
+test('putting the last group-chat photo back keeps the archive local', async ({ page, context }) => {
+  const requests = await startOffline(page, context)
+  const rows = [
+    { character_name: 'Fern', user_name: 'Robin', chat_metadata: {} },
+    { name: 'Robin', is_user: true, mes: 'Where should we plant the mint?' },
+    { name: 'Fern', is_user: false, mes: 'Here is a sketch.', extra: { image: 'garden/sketch.png' } },
+    { name: 'Briar', is_user: false, mes: 'The gate is a good spot.' },
+  ]
+  await choose(page, page.getByRole('button', { name: 'Open chat export', exact: true }), {
+    name: 'garden-group.jsonl', mimeType: 'application/json', buffer: Buffer.from(rows.map(row => JSON.stringify(row)).join('\n')),
+  })
+  const reply = page.getByRole('article', { name: 'Message 2 from Fern', exact: true })
+  await choose(page, reply.getByRole('button', { name: 'Add photo', exact: true }), image)
+  await expect(reply.getByRole('status')).toHaveText('Photo restored. No missing photos left in the displayed replies.')
+  await expect(reply.getByRole('button', { name: 'Replace', exact: true })).toBeFocused()
+  await expect(reply.getByRole('button', { name: /Review for Minx|Resume Minx import/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: minxImportAction, exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save archive', exact: true })).toBeEnabled()
   expect(requests).toEqual([])
 })
 
