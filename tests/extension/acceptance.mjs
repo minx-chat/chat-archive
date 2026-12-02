@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { expect } from '@playwright/test'
 import { inInstalledBrowser } from './installed-browser.mjs'
 import { verifyLifelike } from './lifelike-acceptance.mjs'
+import { verifyInstalledHistory } from './history-acceptance.mjs'
 import { unzipSync } from 'fflate'
 import { gardenPhoto } from '../fixtures/garden-photo.ts'
 
@@ -231,6 +232,7 @@ async function run(imageOrigin) {
   })
 }
 
+await verifyInstalledHistory()
 await run(sourceOrigin)
 await run(cdnOrigin)
 await verifyLifelike()

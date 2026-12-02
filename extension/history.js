@@ -1,7 +1,7 @@
 /** Injected by chrome.scripting into the selected Candy document. Keep all dependencies inside the function. */
 export async function loadEarlierCandyMessages(runKey) {
   const rowSelector = '[id^="message_id_"].user-message,[id^="message_id_"].user-response,[data-message-options-target="message"][id^="message_"]'
-  const deadline = Date.now() + 22_000
+  const deadline = Date.now() + 65_000
   const originalUrl = location.href
   let initialCount = 0
   function report(reason, loadedCount = 0) {
@@ -81,16 +81,16 @@ export async function loadEarlierCandyMessages(runKey) {
   }
   const startTop = viewport.scrollTop
   const startRect = viewport.getBoundingClientRect()
-  const anchor = [...initial.values()].find(row => {
+  const anchor = [...initial].find(([,row]) => {
     const r = row.getBoundingClientRect()
     return r.bottom > Math.max(startRect.top,0) && r.top < Math.min(startRect.bottom,innerHeight)
   })
   if (!anchor) return report('unsupported',initialCount)
-  const anchorId = anchor.id
-  const anchorOffset = anchor.getBoundingClientRect().top - startRect.top
+  const [anchorId, anchorNode] = anchor
+  const anchorOffset = anchorNode.getBoundingClientRect().top - startRect.top
   const style = getComputedStyle(viewport)
   const reverse = style.display.includes('flex') && style.flexDirection === 'column-reverse'
-  const seen = new Map(initial)
+  const seen = new Set(initial.keys())
   let finalCount = initialCount
   let reason = 'limit'
   let stopped
@@ -116,29 +116,51 @@ export async function loadEarlierCandyMessages(runKey) {
     function finish() { clearTimeout(timer); wake=undefined; resolve() }
     wake=finish
   })
+  function pageLoading() {
+    for (let node = root; node; node = node.parentElement) {
+      if (node.matches('[aria-busy="true"],turbo-frame[busy]')) return true
+      if (node === viewport) break
+    }
+    return false
+  }
+
   let quietSince = 0
+  let reapproachEdge = true
   try {
-    for (let i=0; i<60 && Date.now()<deadline; i++) {
+    for (let i=0; i<240 && Date.now()<deadline; i++) {
       if (!stillHere() || stopped === 'changed') { reason='changed'; break }
       if (stopped) { reason='interrupted'; break }
       const current = snapshot()
       if (!current) { reason='virtualized'; break }
       finalCount = current.size
-      // Stop if any previously seen row was dropped or its element reused for another id.
-      if ([...seen].some(([id,node]) => current.get(id) !== node)) { reason='virtualized'; break }
+      // A refresh can replace a row element without losing its message. Missing IDs can indicate recycling.
+      if ([...seen].some(id => !current.has(id))) { reason='virtualized'; break }
       if (current.size !== seen.size) {
         quietSince = 0
-        for (const [id,node] of current) seen.set(id,node)
+        reapproachEdge = true
+        for (const id of current.keys()) seen.add(id)
       }
-      const edge = reverse ? -(viewport.scrollHeight - viewport.clientHeight) : 0
+      const span = viewport.scrollHeight - viewport.clientHeight
+      const edge = reverse ? -span : 0
       const distance = viewport.scrollTop - edge
-      if (distance > 2) {
+      if (pageLoading()) {
         quietSince = 0
-        const step = Math.max(viewport.clientHeight * 0.85,distance / 4)
+      } else if (distance > 2) {
+        quietSince = 0
+        reapproachEdge = false
+        // Overlap each screen so photos and messages can load as they come into view.
+        const step = Math.max(1, viewport.clientHeight * 0.85)
         viewport.scrollTo({top:Math.max(edge,viewport.scrollTop-step),behavior:'instant'})
+      } else if (reapproachEdge && span > 2) {
+        // The page can add a batch while keeping the scroller at the oldest edge.
+        // An edge-triggered loader needs a new approach for the next batch.
+        quietSince = 0
+        reapproachEdge = false
+        const returnStep = Math.min(span, Math.max(3, viewport.clientHeight * 0.3))
+        viewport.scrollTo({top:edge+returnStep,behavior:'instant'})
       } else {
         if (!quietSince) quietSince = performance.now()
-        if (performance.now()-quietSince >= 1800) { reason='settled'; break }
+        if (performance.now()-quietSince >= 2_500) { reason='settled'; break }
       }
       await wait(250)
     }
@@ -150,8 +172,9 @@ export async function loadEarlierCandyMessages(runKey) {
       reason='interrupted'
     } else {
       // Prepended messages shift numeric offsets. Return the original visible row to its original position.
-      const top = anchor.isConnected && anchor.id===anchorId && root.contains(anchor)
-        ? viewport.scrollTop + anchor.getBoundingClientRect().top - viewport.getBoundingClientRect().top - anchorOffset
+      const restoredAnchor = snapshot()?.get(anchorId)
+      const top = restoredAnchor
+        ? viewport.scrollTop + restoredAnchor.getBoundingClientRect().top - viewport.getBoundingClientRect().top - anchorOffset
         : startTop
       viewport.scrollTo({top,behavior:'instant'})
       // A virtualized list can keep older rows while reading them, then discard them back at the original position.
@@ -163,7 +186,7 @@ export async function loadEarlierCandyMessages(runKey) {
         const retained = snapshot()
         finalCount = retained?.size ?? 0
         if (stopped) reason='interrupted'
-        else if (!retained || [...seen].some(([id,node])=>retained.get(id)!==node)) reason='virtualized'
+        else if (!retained || [...seen].some(id=>!retained.has(id))) reason='virtualized'
       }
     }
     events.abort()

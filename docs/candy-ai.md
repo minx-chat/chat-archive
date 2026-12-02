@@ -4,8 +4,8 @@ To keep a chat with its photos, use **Candy Chat Saver** in desktop Chrome, Brav
 
 ## Save a chat
 
-1. In Candy.ai, open the conversation you want. Scroll up until you can see the oldest message you want to keep. Give older messages and pictures time to load.
-2. Open **Candy Chat Saver** from your browser’s Extensions menu. To have it scroll for more history, check **Load older messages**. Click **Prepare archive**. Keep the Candy.ai chat and the new tab open while it works.
+1. In Candy.ai, open the conversation you want. Wait until its messages appear.
+2. Open **Candy Chat Saver** from your browser’s Extensions menu. Click **Prepare archive**. The saver scrolls back automatically. Turn off **Load older messages** to save only the messages already loaded. Keep the Candy.ai chat and the new tab open while it works.
 3. Check the message and photo counts. If you see **Try missing photos again**, you can allow access to Candy.ai’s photo server to try filling those gaps. Choose **Open Chat Archive** to read the conversation in the extension. Choose **Download archive** if you want a ZIP backup first.
 4. Compare the first and last messages with Candy.ai. If you have a local copy of a missing picture, choose **Add photo** at that message. Choose **Save archive** to keep your changes. You can also reopen any saved ZIP with **Open saved archive** in the browser viewer. [Open Chat Archive](https://minx-chat.github.io/chat-archive/)
 

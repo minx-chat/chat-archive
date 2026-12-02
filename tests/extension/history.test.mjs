@@ -47,6 +47,34 @@ for (const reverse of [false,true]) test('loads retained earlier turns and resto
   assert.ok(Math.abs((await anchor.boundingBox()).y-start)<2)
 })
 
+test('waits for the Candy message frame to finish a slow earlier page', async t => {
+  const page = await conversation(t, `
+    if (!window.loadingEarlier && list.scrollTop <= 2) {
+      window.loadingEarlier = true;
+      const frame = feed.closest('turbo-frame');
+      frame.setAttribute('aria-busy', 'true');
+      setTimeout(() => {
+        addRows();
+        frame.removeAttribute('aria-busy');
+      }, 2700);
+    }`, false, true)
+  assert.deepEqual(await page.evaluate(loadEarlierCandyMessages), { reason: 'settled', initialCount: 8, loadedCount: 10, addedCount: 2 })
+})
+
+test('accepts an existing message rerender with the same id and restores that replacement into view', async t => {
+  const page = await conversation(t, `
+    if (!window.rerendered && list.scrollTop <= 2) {
+      window.rerendered = true;
+      const row = document.getElementById('message_id_16');
+      row.replaceWith(row.cloneNode(true));
+      addRows();
+    }`)
+  const anchor = page.locator('#message_id_16')
+  const start = (await anchor.boundingBox()).y
+  assert.deepEqual(await page.evaluate(loadEarlierCandyMessages), { reason: 'settled', initialCount: 8, loadedCount: 10, addedCount: 2 })
+  assert.ok(Math.abs((await anchor.boundingBox()).y - start) < 2)
+})
+
 test('a list which recycles message rows stops without claiming coverage',async t=>{
   const page=await conversation(t,"if(!window.added){window.added=true;list.lastElementChild.remove();addRows()}")
   assert.equal((await page.evaluate(loadEarlierCandyMessages)).reason,'virtualized')

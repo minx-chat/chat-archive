@@ -60,7 +60,7 @@ async function until(find, description) {
 // Headless Chromium's toolbar popup is an extension page outside Playwright's
 // regular tab list. Use the Extensions and Target protocol domains to invoke
 // the toolbar action, then click its actual visible button in that popup.
-async function clickPrepare(cdp, extensionDir, popupFile, logs, sourceUrl) {
+async function clickPrepare(cdp, extensionDir, popupFile, logs, sourceUrl, loadedOnly) {
   const extensions = await cdp.send('Extensions.getExtensions')
   const installed = extensions.extensions.find(ext => path.resolve(ext.path) === path.resolve(extensionDir))
   assert.ok(installed?.enabled, 'Expected the packaged extension in the clean browser profile')
@@ -101,6 +101,24 @@ async function clickPrepare(cdp, extensionDir, popupFile, logs, sourceUrl) {
     })
   }
   await send('Runtime.enable')
+  if (loadedOnly) {
+    const option = await until(async () => {
+      const { result } = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+        const input = document.getElementById('older');
+        if (!input?.checked || input.disabled || document.getElementById('prepare')?.disabled !== false) return null;
+        const box = input.getBoundingClientRect();
+        return box.width && box.height ? {x:box.x + box.width/2,y:box.y + box.height/2} : null;
+      })()` })
+      return result.value
+    }, 'selected Load older messages option')
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...option, button: 'left', clickCount: 1 })
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...option, button: 'left', clickCount: 1 })
+    const { result } = await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: "document.getElementById('older').checked",
+    })
+    assert.equal(result.value, false, 'The test must uncheck automatic history loading in the visible popup')
+  }
   const position = await until(async () => {
     const { result } = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
       const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Prepare archive' && !b.disabled);
@@ -134,10 +152,10 @@ export async function inInstalledBrowser(check) {
     })
     browserContext.setDefaultTimeout(15_000)
     const sourcePage = browserContext.pages()[0] ?? await browserContext.newPage()
-    async function prepare(logs) {
+    async function prepare(logs, { loadedOnly = false } = {}) {
       await sourcePage.bringToFront()
       const cdp = await browserContext.browser().newBrowserCDPSession()
-      const id = await clickPrepare(cdp, unpacked, popupFile, logs, sourcePage.url())
+      const id = await clickPrepare(cdp, unpacked, popupFile, logs, sourcePage.url(), loadedOnly)
       return until(() => browserContext.pages().find(page =>
         page.url().startsWith('chrome-extension://' + id + '/') && page.url().includes('#tab=')), 'archive preparation tab')
     }

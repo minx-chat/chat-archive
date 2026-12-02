@@ -174,7 +174,7 @@ function historyStatus(report) {
   const count = report.addedCount.toLocaleString()
   switch (report.reason) {
     case 'settled':
-      return 'Loaded ' + count + ' additional messages before the page stopped adding older messages.'
+      return 'Reached the oldest messages Candy.ai loaded. Added ' + count + ' earlier messages.'
     case 'limit':
       return 'The loading limit was reached after ' + count + ' additional messages. Earlier messages may remain on Candy.ai.'
     case 'interrupted': throw new Error('history-interrupted')
@@ -183,7 +183,7 @@ function historyStatus(report) {
     case 'virtualized':
       return 'Candy.ai replaced some messages while scrolling. You can save the messages currently on screen or open the chat and choose another portion.'
     case 'unsupported':
-      return 'The extension could not safely scroll this message list. You can save the messages currently loaded or load older messages yourself.'
+      return 'This archive uses the messages Candy.ai already loaded.'
     default: throw new Error('source-changed')
   }
 }
@@ -292,6 +292,8 @@ async function run(loadOlder) {
     await assertSource()
     current.signal.throwIfAborted()
     if (loadOlder) {
+      // Ensure the conversation has finished rendering before looking for its history scroller.
+      const initialCapture = await getCapture(current.signal)
       say('Loading older messages in the original Candy.ai tab…')
       historyRun = crypto.randomUUID()
       let report
@@ -301,7 +303,8 @@ async function run(loadOlder) {
       await assertSource()
       ui.coverage.textContent = historyStatus(report)
       historyReport = report
-      if (['virtualized', 'unsupported'].includes(report.reason)) {
+      capture = report.reason === 'unsupported' ? initialCapture : undefined
+      if (report.reason === 'virtualized') {
         say('Choose whether to save the messages still on the page.')
         ui.decision.hidden = false
         return
@@ -333,7 +336,8 @@ async function workspace() {
   ui.setup.hidden = true
   ui.heading.textContent = 'Preparing your archive'
   ui.intro.textContent = 'Keep this tab and your original Candy.ai conversation open while the archive is prepared.'
-  ui.coverage.textContent = 'The archive includes messages loaded in the conversation at capture time.'
+  const loadOlder = params.get('older') === '1'
+  ui.coverage.textContent = loadOlder ? 'The saver scrolls Candy.ai to load earlier messages.' : 'This archive uses the messages already loaded.'
   tabId = Number(params.get('tab'))
   docId = params.get('doc')
   pin = params.get('pin')
@@ -344,7 +348,7 @@ async function workspace() {
     say('Stopping archive preparation…')
   })
   ui.partial.addEventListener('click', () => { ui.cancel.disabled = false; void run(false) })
-  ui.retry.addEventListener('click', () => { void run(false) })
+  ui.retry.addEventListener('click', () => { void run(loadOlder) })
   ui.cdn.addEventListener('click', async () => {
     if (!retryOrigins.length || openingArchive) return
     ui.cdn.disabled = true
@@ -362,7 +366,7 @@ async function workspace() {
     ui['minx-import'].addEventListener('click', () => { void openPreparedArchive(true) })
   }
   ui.download.addEventListener('click', () => { say('Download started. Select Open Chat Archive to read the ZIP.') })
-  await run(params.get('older') === '1')
+  await run(loadOlder)
 }
 
 window.addEventListener('pagehide', () => {
