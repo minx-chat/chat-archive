@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Juniper’s signal log · Synthetic Candy conversation</title>
+  <style>
+    body { margin: 2rem auto; max-width: 54rem; font: 16px/1.4 system-ui; }
+    #messages-list > [id^="message_id_"] { padding: .5rem 0; }
+    img { display: block; width: 72px; height: 48px; }
+    [hidden] { display: none; }
+  </style>
+  <script type="application/json" id="fixture-page-state">{"sessionCookie":"synthetic-session=CANARY_COOKIE_DO_NOT_EXPORT","accessToken":"CANARY_ACCOUNT_TOKEN_DO_NOT_EXPORT"}</script>
+</head>
+<body>
+  <header>
+    <h1 id="conversation-name-header-fixture">Juniper</h1>
+    <div id="pfp-carousel">
+      <img src="/synthetic-archive-fixtures/CANARY_PROFILE_AVATAR.png" alt="Profile portrait">
+    </div>
+  </header>
+  <main>
+    <div id="messages-list">
+      <div id="message_id_701" class="user-message" data-message-role="user" data-message-options-target="messageBubbleContainer">
+        <div id="message_701" data-message-options-target="message"><p>Where shall we hang the lantern?</p></div>
+      </div>
+      <div id="message_id_702" class="user-response" data-message-role="assistant" data-message-options-target="messageBubbleContainer">
+        <img class="avatar" src="/synthetic-archive-fixtures/CANARY_BUBBLE_AVATAR.png" alt="Juniper’s avatar">
+        <div id="message_702" data-message-options-target="message">
+          <p>By the blue gate. Here is my sketch.</p>
+          <div class="premium-photo relative"><img src="/synthetic-archive-fixtures/lantern-sketch.png" alt="Blue gate and lantern"></div>
+        </div>
+      </div>
+      <div id="message_id_703" class="user-message" data-message-role="user" data-message-options-target="messageBubbleContainer">
+        <div id="message_703" data-message-options-target="message">
+          <p>My drawing should fit beside yours.</p>
+          <div class="premium-photo relative"><img src="/synthetic-archive-fixtures/MISSING_DRAWING.png" alt="My drawing"></div>
+        </div>
+      </div>
+      <div id="message_id_704" class="user-response" data-message-role="assistant" data-message-options-target="messageBubbleContainer">
+        <div id="message_704" data-message-options-target="message">
+          <p>The lantern is ready for dusk.</p>
+          <div id="creator_vault_offer_804" aria-label="Locked photo">
+            <div class="premium-photo relative"><img src="/synthetic-archive-fixtures/CANARY_LOCKED_THUMBNAIL.png" alt="Locked photo preview" data-original="/synthetic-archive-fixtures/CANARY_LOCKED_ORIGINAL.png?token=CANARY_PAYWALL_TOKEN"></div>
+            <button type="button">Unlock for 8 tk</button>
+          </div>
+        </div>
+      </div>
+      <div hidden aria-hidden="true"><p>CANARY_HIDDEN_ROW_DO_NOT_EXPORT</p><img data-src="/synthetic-archive-fixtures/CANARY_HIDDEN.png" alt=""></div>
+    </div>
+  </main>
+  <aside aria-label="Gallery">
+    <p>CANARY_GALLERY_SIDEBAR_DO_NOT_EXPORT</p>
+    <div class="premium-photo relative"><img src="/synthetic-archive-fixtures/CANARY_GALLERY.png" alt="Gallery sample"></div>
+  </aside>
+</body>
+</html>

@@ -112,6 +112,8 @@ export function Modal({ title, children, onClose }: { title: string; children: R
   )
 }
 
+export const candySaverGuide = 'https://minx-chat.github.io/chat-archive/candy-chat-saver/'
+
 const formats = [
   {
     title: 'SillyTavern',
@@ -139,11 +141,11 @@ const formats = [
   },
   {
     title: 'Candy.ai',
-    detail: 'Turbo Stream Capture',
-    ext: 'TXT',
+    detail: 'Messages and photos',
+    ext: '',
     icon: 'chat',
     instructions:
-      'In the community tool Candy.ai Chat Export — Turbo Stream Capture, choose Download .txt and keep the original filename. Use Open chat export to read it here. For a copy made another way, use the Candy.ai button above and review the speakers.',
+      'Open your conversation on Candy.ai and use Candy Chat Saver to download the messages and photos together. If you already have the text, you can paste it here.',
   },
   {
     title: 'OurDream',
@@ -207,7 +209,7 @@ export function FileGuide({ onCopy, disabled }: { onCopy: (entry: CopyEntry) => 
               <span className="ca-format-copy">
                 <strong>{format.title}</strong>
                 <small>
-                  {format.detail} <span aria-hidden="true">·</span> {format.ext}
+                  {format.detail}{format.ext && <> <span aria-hidden="true">·</span> {format.ext}</>}
                 </small>
               </span>
               <span className="ca-format-chevron">
@@ -215,6 +217,14 @@ export function FileGuide({ onCopy, disabled }: { onCopy: (entry: CopyEntry) => 
               </span>
             </summary>
             <p>{format.instructions}</p>
+            {format.title === 'Candy.ai' && (
+              <div className="ca-copy-entry-actions ca-format-action">
+                <a className="ca-btn ca-btn-primary" href={candySaverGuide} target="_blank" rel="noreferrer">Get Candy Chat Saver</a>
+                <button type="button" className="ca-btn" disabled={disabled} onClick={() => onCopy({ provider: 'Candy.ai' })}>
+                  Paste or open a chat
+                </button>
+              </div>
+            )}
           </details>
         ))}
       </div>

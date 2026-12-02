@@ -57,7 +57,10 @@ async function fits(page: Page) {
 
 test('Candy.ai text file retains exact original bytes while corrected messages and a repaired photo reach a selected transfer', async ({ page, context }, info) => {
   const requests = await localOnly(page, context)
-  await page.getByRole('button', { name: 'Candy.ai', exact: true }).click()
+  const guide = page.locator('details').filter({ has: page.getByText('Candy.ai', { exact: true }) })
+  await guide.locator('summary').click()
+  await guide.getByRole('button', { name: 'Paste or open a chat' }).click()
+  await expect(page.getByLabel('Copied transcript', { exact: true })).toBeVisible()
   await names(page)
   await chooseFile(page, page.getByRole('button', { name: 'Choose text file', exact: true }), textFile)
   await page.getByRole('button', { name: 'Preview messages' }).click()

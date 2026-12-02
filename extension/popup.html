@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="referrer" content="no-referrer"/>
+    <title>Candy Chat Saver</title>
+    <link rel="stylesheet" href="./popup.css"/>
+  </head>
+  <body>
+    <main class="panel">
+      <header><img src="./icons/minx-48.png" alt="" width="28" height="28"/><strong>Candy Chat Saver</strong></header>
+      <h1 id="heading" tabindex="-1">Save a Candy.ai chat</h1>
+      <p id="intro">Open the conversation you want to keep. Scroll up in Candy.ai to load earlier messages.</p>
+      <div id="setup">
+        <label class="history"><input id="older" type="checkbox"/>Load older messages</label>
+        <p class="help">Scroll the chat briefly before saving. Candy.ai may have more history than the page can load.</p>
+        <button id="prepare" type="button" class="primary" disabled>Prepare archive</button>
+        <p class="help">Preparation opens in a new tab. Keep the Candy.ai conversation open.</p>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p id="coverage" class="help"></p>
+      <div id="notice" role="alert"></div>
+      <div id="decision" hidden><button id="partial" type="button">Save currently loaded messages</button></div>
+      <button id="cancel" type="button" hidden>Cancel archive</button>
+      <section id="result" hidden aria-label="Archive contents">
+        <dl>
+          <div><dt>Messages</dt><dd id="messages"></dd></div>
+          <div><dt>Saved photos</dt><dd id="photos"></dd></div>
+          <div><dt>Missing photos</dt><dd id="missing"></dd></div>
+        </dl>
+        <a class="primary" id="download" download="candy-chat.chatarchive.zip">Download archive</a>
+        <p class="help">Use <strong>Open saved archive</strong> in Chat Archive to read the ZIP or fill missing photos.</p>
+      </section>
+      <button id="cdn" hidden type="button">Try missing photos again</button>
+      <p id="cdn-help" hidden class="help">Your browser may ask for permission to read images from cdn.candy.ai.</p>
+      <footer>Created locally on this device</footer>
+    </main>
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>

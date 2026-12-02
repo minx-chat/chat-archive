@@ -8,7 +8,7 @@ const filenamePattern = /^candy_chat__([A-Za-z0-9_-]+)__start-(?:unknown-start|\
 const speakerPrefix = /^([^:\[\]\r\n]{1,200}?)(?: \[([^\]\r\n]{1,300})\])?: /
 const maxParagraphs = 100_000
 const formatName = 'Candy.ai · Turbo Stream Capture TXT'
-const help = 'Choose the original TXT saved with Download .txt in Candy.ai Turbo Stream Capture, or use the copied-chat reader.'
+const help = 'Open the .txt file with its original name. If you renamed it, choose Candy.ai in the file guide to open the text and check who said each message.'
 
 function filenamePart(name: string): string {
   return name.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]+/g, '').replace(/_+/g, '_').replace(/^_+|_+$/g, '')

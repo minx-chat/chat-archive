@@ -1,14 +1,16 @@
 {
   "name": "minx-chat-archive",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Read, repair and keep a private backup of your character chats.",
   "scripts": {
     "dev": "vite",
-    "test": "vitest run src",
+    "test": "vitest run src extension --exclude tests/extension/**",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build && node scripts/precache.mjs",
+    "build": "npm run typecheck && vite build && node scripts/precache.mjs && npm run build:extension",
+    "build:extension": "node scripts/build-extension.mjs",
+    "test:extension": "node --test tests/extension/*.test.mjs && node tests/extension/acceptance.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test"
   },

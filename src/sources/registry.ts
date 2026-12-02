@@ -9,7 +9,7 @@ import type { Chat, Detection, ImportIssue, ReadResult, SourceId } from './types
 const exportSteps = {
   'sillytavern-jsonl': 'In SillyTavern, open Manage chat files and choose Export JSONL.',
   'berry-janitor-raw': 'In the Berry JanitorAI extension, choose Download Chat Archive (.json).',
-  'candy-turbo-text': 'In Candy.ai Chat Export — Turbo Stream Capture, choose Download .txt and keep the original filename.',
+  'candy-turbo-text': 'Open the .txt file saved by Turbo Stream Capture. Keep its original name so Chat Archive can recognize it.',
   'ourdream-generdio-txt': 'In generdio’s OurDream Chat Exporter, save the labeled TXT file.',
 }
 const unknown: Detection = {

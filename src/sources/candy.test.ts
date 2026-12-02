@@ -38,7 +38,7 @@ describe('Candy.ai Turbo Stream Capture TXT v1.9.2', () => {
     expect(isCandyExport('You: hello\u0000binary', filename)).toBe(false)
     expect(isCandyExport('You: yes', filename.replace('07-11', '35-14'))).toBe(false)
     expect(isCandyExport('You: yes', filename.replace('2026-07-11', 'unknown-start'))).toBe(true)
-    expect(() => parse('ordinary prose')).toThrow(/original TXT/)
+    expect(() => parse('ordinary prose')).toThrow(expect.objectContaining({ code: 'candy-format' }))
   })
 
   it('bounds repeated paragraph separators before producing an oversized timeline', () => {

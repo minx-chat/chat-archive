@@ -4,7 +4,7 @@ import { readBytes, TEXT_LIMIT } from './sources/bytes'
 import { readSource } from './sources'
 import { isOurDreamExport } from './sources/ourdream'
 import type { Session } from './archive'
-import { Icon, Modal } from './ViewerChrome'
+import { candySaverGuide, Icon, Modal } from './ViewerChrome'
 import './paste-chat.css'
 
 export type CopyEntry = { provider: CopiedProvider; file?: File; manual?: boolean }
@@ -327,6 +327,9 @@ export default function PasteChat({ entry, onOpen, onDirty, onBack }: Props) {
         <Icon name="back" size={16} />
         {step === 'setup' ? 'Back to file guide' : 'Edit source and names'}
       </button>
+      {provider === 'Candy.ai' && step === 'setup' && !manual && (
+        <p className="ca-saver-link">Want to save the photos too? <a href={candySaverGuide} target="_blank" rel="noreferrer">Get Candy Chat Saver</a></p>
+      )}
       <header className="ca-work-heading">
         <div>
           <h1 tabIndex={-1} ref={heading}>

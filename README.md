@@ -6,6 +6,8 @@ Open a character chat export, put missing photos back into the conversation, and
 
 [Open Chat Archive](https://minx-chat.github.io/chat-archive/)
 
+**Saving a Candy.ai chat?** Open the conversation in your desktop browser and use Candy Chat Saver to download its messages and available photos together. Then choose **Open saved archive** here. [Get the extension](https://minx-chat.github.io/chat-archive/candy-chat-saver/)
+
 ### Open and repair a conversation
 
 1. Choose **Open chat export** if you have one of the files listed below. If you copied text from Candy.ai or OurDream, choose the service by name, paste the conversation or open a plain text file, then check who said each message. You can also enter messages manually. [Try a fictional SillyTavern chat](tests/fixtures/upstream/sillytavern-1.19.1-solo.jsonl)
@@ -19,7 +21,7 @@ Open a character chat export, put missing photos back into the conversation, and
 | --- | --- |
 | SillyTavern solo chat JSONL | Tested with the 1.19.1 UI export, including alternate greetings and an omitted photo with a surviving reference. |
 | Berry’s JanitorAI Downloader raw chat JSON | Experimental. Verified against the exporter’s documented code and original synthetic examples. |
-| Candy.ai | Paste a conversation or open a text file and review the speakers. The experimental reader also recognizes the original TXT download from Turbo Stream Capture 1.9.2. An exported image reference gives you a place to attach a saved picture. [Candy.ai guide](docs/candy-ai.md) |
+| Candy.ai | Use Candy Chat Saver for messages and photos, or paste your conversation. The reader also opens TXT files saved by Turbo Stream Capture 1.9.2. [Candy.ai guide](docs/candy-ai.md) |
 | OurDream | Paste a conversation or open a text file and review the speakers. The experimental reader also recognizes OurDream Chat Exporter 1.0 TXT. It preserves labeled paragraphs, including narration and inner dialogue. The exporter omits photos and participant names. [OurDream guide](docs/ourdream.md) |
 | Character-card PNG | Optional profile metadata. Card instructions stay out of the transfer. |
 | `.chatarchive.zip` and `.minx.zip` | Documented, versioned formats with integrity checks and [independent golden files](src/archive/fixtures/README.md). |
@@ -42,7 +44,10 @@ npm test
 npm run build
 npx playwright install chromium
 npm run test:e2e
+npm run test:extension
 ```
+
+The build also produces `dist-extension/` for **Load unpacked** and `dist/candy-chat-saver.zip` for distribution. To rebuild only the extension, run `npm run build:extension`.
 
 ### Contribute
 

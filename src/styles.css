@@ -87,6 +87,9 @@ html.ca-standalone, .ca-standalone body { background: #191419; margin: 0; min-he
 .ca-format-chevron { display: grid; place-items: center; margin-left: auto; color: #ba9eae; }
 .ca-format[open] .ca-format-chevron { transform: rotate(180deg); }
 .ca-format > p { margin: 0 17px 17px; padding-top: 12px; border-top: 1px solid var(--ca-border); color: #d4c2cb; font-size: 13px; line-height: 1.65; }
+.ca-format-action { margin: 0 17px 17px; }
+.ca-saver-link { font-size: 14px; margin: 12px 0; }
+.ca-saver-link a { color: #ffb6cc; text-underline-offset: .18em; }
 .ca-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 66px; margin-top: auto; border-top: 1px solid #fff3f21c; color: var(--ca-muted); font-size: 12px; }
 .ca-footer > span { display: inline-flex; align-items: center; gap: 8px; }
 .ca-feedback, .ca-note { border: 1px solid #6a4f61; border-radius: 9px; background: #30222b; padding: 12px 15px; color: #f7dfeb; margin: 16px 0 0; }
