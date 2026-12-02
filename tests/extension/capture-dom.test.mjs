@@ -125,6 +125,21 @@ test('recognizes the anonymous public nested greeting and excludes the sibling p
   })
 })
 
+test('distinguishes an unrendered chat, an empty chat and unsupported message rows', async () => {
+  await inPage(async page => {
+    await page.setContent('<main role="dialog" aria-modal="true">Chat frame<div id="messages" hidden></div></main>')
+    assert.equal((await page.evaluate(captureCandyChat)).errorCode, 'chat-not-rendered')
+
+    await page.setContent('<main id="messages" style="min-height:1px"></main>')
+    assert.equal((await page.evaluate(captureCandyChat)).errorCode, 'no-messages')
+
+    await page.setContent('<main id="messages"><article id="message_id_1" class="user-message"><span>Unknown format</span></article></main>')
+    const snapshot = await page.evaluate(captureCandyChat)
+    assert.equal(snapshot.errorCode, 'unsupported-messages')
+    assert.equal(snapshot.diagnostics.skippedRows, 1)
+  })
+})
+
 test('reads Lifelike dialogue only inside each direct message anchor', async () => {
   await inPage(async page => {
     await page.setContent(`
@@ -194,7 +209,9 @@ test('uses the visible order in standard reverse-flex rows and leaves an unverif
       document.body.append(dialog)
       dialog.showModal()
     })
-    assert.deepEqual((await page.evaluate(captureCandyChat)).turns, [])
+    const blocked = await page.evaluate(captureCandyChat)
+    assert.equal(blocked.errorCode, 'chat-obstructed')
+    assert.deepEqual(blocked.turns, [])
   })
 })
 

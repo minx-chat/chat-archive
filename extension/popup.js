@@ -5,6 +5,8 @@ import { missingPhotoPermissions, protectedPhotoOrigin, readCandyPhoto, readRend
 
 const pageOrigin = 'https://candy.ai'
 const networkLimit = 64 * 1024 * 1024
+const loadingChatErrors = new Set(['chat-not-rendered', 'no-messages'])
+const retryableChatErrors = new Set([...loadingChatErrors, 'chat-obstructed', 'unsupported-messages'])
 const ui = Object.fromEntries(Array.from(document.querySelectorAll('[id]'), node => [node.id, node]))
 const params = new URLSearchParams(location.hash.slice(1))
 let tabId, docId, pin, capture, resultUrl, controller, historyReport, historyRun
@@ -45,9 +47,11 @@ function showPhotoRetry(origins) {
   ui['cdn-help'].textContent = hosts ? 'Allow access to photos on ' + hosts + '.' : ''
   ui.cdn.hidden = ui['cdn-help'].hidden = !hosts
 }
-function fail(message) {
+function fail(message, retry = false) {
   say('')
   warn(message)
+  ui.coverage.textContent = ''
+  ui.retry.hidden = !retry
   ui.cancel.hidden = true
 }
 function clearUrl() {
@@ -102,14 +106,29 @@ async function setup() {
 function captureIsUsable(data) {
   return data && typeof data.title === 'string' && Array.isArray(data.turns) && data.turns.length > 0
 }
-async function getCapture(signal) {
+async function readPinnedChat(signal) {
   await assertSource()
   signal.throwIfAborted()
   const result = (await inject(captureCandyChat)).result
   await assertSource()
   signal.throwIfAborted()
+  return result
+}
+async function getCapture(signal) {
+  let result = await readPinnedChat(signal)
+  // Candy.ai may still be rendering rows into the same conversation.
+  // Wait once for that specific chat. Prompts and unsupported layouts need user action.
+  if (loadingChatErrors.has(result?.errorCode)) {
+    say('Waiting for Candy.ai to load the messages…')
+    await new Promise(resolve => setTimeout(resolve, 1_500))
+    signal.throwIfAborted()
+    say('Reading the loaded conversation…')
+    result = await readPinnedChat(signal)
+  }
   if (result?.errorCode === 'capture-limit') throw new Error('capture-limit')
-  if (!captureIsUsable(result)) throw new Error('no-messages')
+  if (!captureIsUsable(result)) {
+    throw new Error(retryableChatErrors.has(result?.errorCode) ? result.errorCode : 'no-messages')
+  }
   if (result.turns.length > 5000 || result.turns.reduce((n, turn) => n + turn.photos.length, 0) > 1000) {
     throw new Error('capture-limit')
   }
@@ -208,7 +227,10 @@ function explain(error) {
     case 'source-changed': return sourceError()
     case 'history-interrupted': return 'Loading stopped when you interacted with the Candy.ai chat. Start a new export when the messages you want are in view.'
     case 'history-busy': return 'Another export is already loading this conversation. Finish or cancel that export, then try again.'
-    case 'no-messages': return 'No supported messages were found. Return to Candy.ai and open the conversation you want to save.'
+    case 'chat-obstructed': return 'Close the open prompt in the original Candy.ai tab. Then return here and select Try again.'
+    case 'chat-not-rendered':
+    case 'no-messages': return 'No chat messages are visible yet. In the original Candy.ai tab, wait until you can see the conversation. Then return here and select Try again.'
+    case 'unsupported-messages': return 'Candy Chat Saver couldn’t read the loaded messages. Bring a message into view in Candy.ai, then return here and select Try again.'
     case 'capture-limit': return 'Open a smaller portion of the chat. One archive supports up to 5,000 loaded messages, 1,000 photo positions and 32 MiB of transcript.'
     default:
       // Surface bounded archive validation errors without reflecting source text, links, or browser details.
@@ -225,6 +247,7 @@ async function run(loadOlder) {
   ui.cancel.hidden = false
   ui.cancel.disabled = false
   ui.decision.hidden = true
+  ui.retry.hidden = true
   showPhotoRetry([])
   warn('')
   try {
@@ -253,7 +276,7 @@ async function run(loadOlder) {
     if (current.signal.aborted) {
       say('Archive preparation cancelled.')
       if (resultUrl) warn('Your earlier prepared download is still available.')
-    } else fail(explain(error))
+    } else fail(explain(error), retryableChatErrors.has(error?.message))
   } finally {
     controller = undefined
     ui.cancel.hidden = true
@@ -281,6 +304,7 @@ async function workspace() {
     say('Stopping archive preparation…')
   })
   ui.partial.addEventListener('click', () => { ui.cancel.disabled = false; void run(false) })
+  ui.retry.addEventListener('click', () => { void run(false) })
   ui.cdn.addEventListener('click', async () => {
     if (!retryOrigins.length) return
     ui.cdn.disabled = true

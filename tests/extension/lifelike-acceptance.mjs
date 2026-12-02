@@ -157,11 +157,33 @@ export async function verifyLifelike() {
       assert.equal(paragraphs[turn - 1], '')
       await expect(rows.nth(turn - 1).locator('.premium-photo > img')).toHaveJSProperty('naturalWidth', 96 + i)
     }
+    await sourcePage.evaluate(() => {
+      const dialog = document.createElement('dialog')
+      dialog.id = 'fixture-blocking-dialog'
+      dialog.textContent = 'Test conversation prompt'
+      document.body.append(dialog)
+      dialog.showModal()
+    })
     capturing = true
     const prep = await prepare(logs)
     const cdp = await browserContext.newCDPSession(prep)
     cdp.on('Runtime.consoleAPICalled', event => logs.push(JSON.stringify(event.args)))
     await cdp.send('Runtime.enable')
+    await expect(prep.getByRole('alert')).toContainText('Close the open prompt in the original Candy.ai tab')
+    await expect(prep.locator('#coverage')).toBeEmpty()
+    await expect(prep.getByRole('link', { name: 'Download archive' })).toBeHidden()
+    assert.equal(reads.length, 0, 'The saver must not request a photo behind a modal')
+
+    await sourcePage.evaluate(() => {
+      document.getElementById('fixture-blocking-dialog').remove()
+      const list = document.getElementById('messages-list')
+      const fragment = document.createDocumentFragment()
+      while (list.firstChild) fragment.append(list.firstChild)
+      document.addEventListener('restore-fixture-chat', () => list.append(fragment), { once: true })
+    })
+    await prep.getByRole('button', { name: 'Try again', exact: true }).click()
+    await expect(prep.getByRole('status')).toHaveText('Waiting for Candy.ai to load the messages…')
+    await sourcePage.evaluate(() => document.dispatchEvent(new Event('restore-fixture-chat')))
     await expect(prep.locator('#messages')).toHaveText('37', { timeout: 30_000 })
     await expect(prep.locator('#missing')).toHaveText('3')
     await expect(prep.locator('#photos')).toHaveText('0')

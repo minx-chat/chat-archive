@@ -17,6 +17,7 @@ export async function captureCandyChat(verifyUrl) {
     title: 'Candy.ai chat', solo: false, turns: [],
     diagnostics: { renderedTurns: 0, skippedRows: 0, photoSlots: 0 },
   }
+  const unavailable = errorCode => verifying ? false : { ...result, errorCode }
   const captureLimit = { errorCode: 'capture-limit' }
   const maxSnapshotBytes = 32 * 1024 * 1024
   let remainingText = maxSnapshotBytes
@@ -193,10 +194,14 @@ export async function captureCandyChat(verifyUrl) {
     return photos
   }
 
-  const scope = [...document.querySelectorAll(scopeSelector)].filter(visible)
+  const scopes = [...document.querySelectorAll(scopeSelector)]
+  const scope = scopes.filter(visible)
     .sort((a, b) => Number(b.id === 'messages-list') - Number(a.id === 'messages-list'))[0]
-  if (!scope || [...document.querySelectorAll('dialog:modal,[aria-modal="true"]')].some(dialog =>
-    visible(dialog) && !dialog.contains(scope))) return verifying ? false : result
+  if ([...document.querySelectorAll('dialog:modal,[aria-modal="true"]')].some(dialog =>
+    visible(dialog) && (scope ? !dialog.contains(scope) : scopes.every(candidate => !dialog.contains(candidate))))) {
+    return unavailable('chat-obstructed')
+  }
+  if (!scope) return unavailable('chat-not-rendered')
   let name = ''
   if (!verifying) {
     for (const header of document.querySelectorAll('[id^="conversation-name-header-"],[data-testid="chat-title"]')) {
@@ -216,6 +221,7 @@ export async function captureCandyChat(verifyUrl) {
     // its image URL are checked separately before either is read.
     return (!outer || !scope.contains(outer)) && /^message_(?:id_)?\d*$/.test(row.id) && visible(row)
   })
+  if (!rows.length) return unavailable('no-messages')
   // Normal flow and reverse-flex layouts both read from the top down.
   rows.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
   for (const row of rows) {
@@ -284,5 +290,6 @@ export async function captureCandyChat(verifyUrl) {
   }
   result.diagnostics.renderedTurns = result.turns.length
   result.solo = !!name && !group && speakers.size === 2 && result.diagnostics.skippedRows === 0
+  if (!result.turns.length) return unavailable('unsupported-messages')
   return verifying ? false : result
 }
